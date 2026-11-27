@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Missing Archives</title>
+<style>
+/*
+VOICE: sencillo, cómodo, nada que distraiga del juego
+IDEA: la carcasa de una consola portátil: botones grandes, semitransparentes
+PICTURE: el propio juego a pantalla completa
+COLOUR and TYPE: negro, gris oscuro, acento verde-agua; fuente del sistema
+LAYOUT: pantalla de inicio centrada; en juego, cruceta izquierda y botones derecha
+*/
+html,body{margin:0;height:100%;background:#000;color:#eee;font:16px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:none}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#111;z-index:20;padding:16px}
+#home img{width:96px;height:96px;image-rendering:pixelated;border-radius:16px}
+#home h1{margin:0;font-size:26px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button{font:inherit;color:#eee;background:#2a2a2a;border:1px solid #444;border-radius:10px;padding:10px 14px;min-height:44px}
+button.on{background:#1f6f68;border-color:#2fb3a6}
+#play{font-size:20px;font-weight:700;padding:12px 40px;background:#2fb3a6;color:#062b28;border:0}
+#pad{font-size:14px;color:#9a9a9a}
+#bar{width:min(320px,70vw);height:8px;background:#333;border-radius:4px;overflow:hidden;display:none}
+#bar i{display:block;height:100%;width:0;background:#2fb3a6}
+#msg{font-size:14px;color:#e88;max-width:420px;text-align:center}
+/* táctil */
+#touch{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
+#touch .b,#dpad{position:absolute;pointer-events:auto;touch-action:none}
+#touch .b{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-align:center;color:#fff;line-height:1.1}
+#touch .b.down,#dpad i.down{background:rgba(47,179,166,.55)}
+#dpad{left:calc(24px + env(safe-area-inset-left));bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25)}
+#dpad i{position:absolute;width:46px;height:46px;border-radius:10px;background:rgba(255,255,255,.14)}
+#dpad i[data-d=u]{left:52px;top:6px}#dpad i[data-d=d]{left:52px;bottom:6px}
+#dpad i[data-d=l]{left:6px;top:52px}#dpad i[data-d=r]{right:6px;top:52px}
+#rot{position:fixed;inset:0;z-index:30;background:#111;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
+@media (orientation:portrait){body.playing #rot{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<div id="home">
+  <img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAAAXNSR0IArs4c6QAAAp5JREFUeJzt3bFNw1AUQNEEhT5llB7aSDAAmYMpGCVjMAYLUNAyAKKkpwg9ShpQ8h3dc0pblp6Lqyc33/OH58f9DKKuRg8AIwmANAGQJgDSBEDa4tiNt6eXM44Bp7XZbQ9etwFIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiDt6Nmg5/b1+TF6BM5ouVqPHmE2m9kAxAmANAGQNplvgN9e37//9NzdzWRfKW0+n48e4SAbgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIy/9S8dR/L9zv9/96furzXTobgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiAtfy7Q1M/Fmfp8l84GIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSFqMHOOb+9nr0CATYAKQJgDQBkDaZb4Dlaj16BIJsANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASDt6Nuhmtz3jGDCGDUCaAEgTAGkCIE0ApP0A9xcaaRSMEvsAAAAASUVORK5CYII=">
+  <h1>Missing Archives</h1>
+  <div class="row" id="tmode">
+    <span>Táctil:</span>
+    <button data-m="launcher">Launcher</button>
+    <button data-m="juego">Del juego</button>
+    <button data-m="off">No</button>
+  </div>
+  <div class="row"><span>Opacidad</span><input id="op" type="range" min="20" max="100" value="70"></div>
+  <button id="play">JUGAR</button>
+  <div id="bar"><i></i></div>
+  <div id="pad">Control: no detectado (tocá un botón del control)</div>
+  <div id="msg"></div>
+</div>
+
+<div id="touch">
+  <div id="dpad"><i data-d="u"></i><i data-d="d"></i><i data-d="l"></i><i data-d="r"></i></div>
+  <div class="b" data-k="Escape" style="right:calc(16px + env(safe-area-inset-right));top:12px;width:52px;height:52px">II</div>
+  <div class="b" data-k="Space"     style="right:calc(96px + env(safe-area-inset-right));bottom:20px;width:76px;height:76px">SALTAR</div>
+  <div class="b" data-k="KeyX"      style="right:calc(180px + env(safe-area-inset-right));bottom:70px">GOLPE<br>HABLAR</div>
+  <div class="b" data-k="ShiftLeft" style="right:calc(16px + env(safe-area-inset-right));bottom:84px">ESQUIVAR</div>
+  <div class="b" data-k="KeyC"      style="right:calc(100px + env(safe-area-inset-right));bottom:118px">BLOQ.</div>
+  <div class="b" data-k="KeyV"      style="right:calc(28px + env(safe-area-inset-right));bottom:170px;width:56px;height:56px">PUÑO</div>
+</div>
+
+<div id="rot">Girá el celular para jugar en horizontal</div>
+
+<script>
+{
+// ---------- ajustes ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ma_' + k); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ma_' + k, v); } catch (e) {} },
+};
+const isTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+let tmode = store.get('tmode', isTouch ? 'launcher' : 'off');
+const op = document.getElementById('op');
+op.value = store.get('op', '70');
+const touchEl = document.getElementById('touch');
+function paintMode() {
+  for (const b of document.querySelectorAll('#tmode button')) b.classList.toggle('on', b.dataset.m === tmode);
+}
+document.getElementById('tmode').addEventListener('click', (e) => {
+  const m = e.target.dataset && e.target.dataset.m;
+  if (m) { tmode = m; store.set('tmode', m); paintMode(); }
+});
+op.addEventListener('input', () => { store.set('op', op.value); touchEl.style.opacity = op.value / 100; });
+touchEl.style.opacity = op.value / 100;
+paintMode();
+
+// ---------- envío de teclas al juego ----------
+const canvas = document.getElementById('canvas');
+const KEYNAME = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
+  Space: ' ', KeyX: 'x', KeyC: 'c', KeyV: 'v', ShiftLeft: 'Shift', Escape: 'Escape', Enter: 'Enter' };
+const count = {};
+function send(code, down) {
+  canvas.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',
+    { code, key: KEYNAME[code] || code, bubbles: true, cancelable: true, shiftKey: down && code === 'ShiftLeft' }));
+}
+function press(code) { count[code] = (count[code] || 0) + 1; if (count[code] === 1) send(code, true); }
+function release(code) { if (!count[code]) return; count[code]--; if (count[code] === 0) send(code, false); }
+function releaseAll() { for (const c in count) { if (count[c]) { count[c] = 0; send(c, false); } } }
+
+// ---------- botones táctiles ----------
+for (const b of document.querySelectorAll('#touch .b')) {
+  const code = b.dataset.k; let id = null;
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; b.setPointerCapture(id); b.classList.add('down'); press(code); });
+  const up = (e) => { if (e.pointerId !== id) return; id = null; b.classList.remove('down'); release(code); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+}
+// cruceta: deslizar el dedo cambia la dirección (8 direcciones)
+const dpad = document.getElementById('dpad');
+const DIRK = { u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight' };
+let dpadId = null, dpadHeld = new Set();
+function setDirs(next) {
+  for (const d of dpadHeld) if (!next.has(d)) release(DIRK[d]);
+  for (const d of next) if (!dpadHeld.has(d)) press(DIRK[d]);
+  dpadHeld = next;
+  for (const i of dpad.children) i.classList.toggle('down', next.has(i.dataset.d));
+}
+function dpadMove(e) {
+  const r = dpad.getBoundingClientRect();
+  const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const s = new Set();
+  if (Math.hypot(dx, dy) > r.width * 0.12) {
+    const a = Math.atan2(dy, dx) * 180 / Math.PI; // 0 = derecha, 90 = abajo
+    if (a > -67.5 && a < 67.5) s.add('r');
+    if (a > 112.5 || a < -112.5) s.add('l');
+    if (a > 22.5 && a < 157.5) s.add('d');
+    if (a < -22.5 && a > -157.5) s.add('u');
+  }
+  setDirs(s);
+}
+dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (dpadId !== null) return; dpadId = e.pointerId; dpad.setPointerCapture(dpadId); dpadMove(e); });
+dpad.addEventListener('pointermove', (e) => { if (e.pointerId === dpadId) dpadMove(e); });
+const dpadUp = (e) => { if (e.pointerId !== dpadId) return; dpadId = null; setDirs(new Set()); };
+dpad.addEventListener('pointerup', dpadUp); dpad.addEventListener('pointercancel', dpadUp);
+
+// ---------- control de PS4 (mapeo estándar) ----------
+// El juego no ve el control directamente (así no se duplican entradas en los menús);
+// el launcher lo lee y lo convierte en las teclas del juego.
+const realPads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
+try { Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true }); } catch (e) {}
+const GP = { 0: 'Space', 1: 'ShiftLeft', 2: 'KeyX', 3: 'KeyV', 4: 'KeyC', 5: 'KeyC', 6: 'ShiftLeft', 7: 'KeyV',
+  8: 'Escape', 9: 'Escape', 17: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
+const gpPrev = {};
+const padEl = document.getElementById('pad');
+let padName = '', playing = false;
+function gpSet(key, on, code) {
+  if (!!gpPrev[key] === on) return;
+  gpPrev[key] = on; on ? press(code) : release(code);
+  if (on && playing && tmode === 'launcher') touchEl.style.display = 'none'; // usando control: esconder táctil
+}
+function poll() {
+  let pad = null;
+  try { for (const p of realPads()) if (p && p.connected) { pad = p; break; } } catch (e) {}
+  if (pad) {
+    if (padName !== pad.id) { padName = pad.id; padEl.textContent = 'Control conectado: ' + pad.id.slice(0, 48); }
+    for (const i in GP) { const b = pad.buttons[i]; if (b) gpSet('b' + i, b.pressed || b.value > 0.5, GP[i]); }
+    const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
+    gpSet('al', x < -0.5, 'ArrowLeft'); gpSet('ar', x > 0.5, 'ArrowRight');
+    gpSet('ad', y > 0.6, 'ArrowDown'); gpSet('au', y < -0.75, 'ArrowUp');
+  } else if (padName) {
+    padName = ''; padEl.textContent = 'Control: no detectado (tocá un botón del control)';
+    for (const k in gpPrev) gpPrev[k] = false;
+    releaseAll();
+  }
+  requestAnimationFrame(poll);
+}
+requestAnimationFrame(poll);
+window.addEventListener('touchstart', () => { if (playing && tmode === 'launcher') touchEl.style.display = 'block'; }, { passive: true });
+window.addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+
+// ---------- carga comprimida (.gz) ----------
+const realFetch = window.fetch.bind(window);
+window.fetch = function (input, init) {
+  const url = typeof input === 'string' ? input : input.url;
+  const m = /game\.(wasm|pck)$/.exec(url.split('?')[0]);
+  if (!m) return realFetch(input, init);
+  return realFetch(url + '.gz').then((r) => {
+    if (!r.ok) throw new Error('No se pudo cargar ' + url + '.gz');
+    const body = r.body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(body, { headers: { 'Content-Type': m[1] === 'wasm' ? 'application/wasm' : 'application/octet-stream' } });
+  });
+};
+
+// ---------- arrancar ----------
+const bar = document.getElementById('bar'), fill = bar.firstElementChild, msg = document.getElementById('msg');
+const playBtn = document.getElementById('play');
+playBtn.addEventListener('click', () => {
+  playBtn.disabled = true; playBtn.textContent = 'Cargando...'; bar.style.display = 'block';
+  // táctil "Launcher": el juego no detecta pantalla táctil y no muestra sus botones propios
+  if (tmode !== 'juego') { try { delete window.ontouchstart; delete Window.prototype.ontouchstart; delete Document.prototype.ontouchstart; } catch (e) {} }
+  try { const fs = document.documentElement.requestFullscreen(); if (fs) fs.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
+  const s = document.createElement('script');
+  s.src = 'game.js';
+  s.onerror = () => { msg.textContent = 'No se encontró game.js'; };
+  s.onload = start;
+  document.body.appendChild(s);
+});
+function start() {
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) { msg.textContent = 'Tu navegador no soporta: ' + missing.join(', '); return; }
+  const engine = new Engine({
+    canvas, executable: 'game', mainPack: 'game.pck', args: [], canvasResizePolicy: 2, focusCanvas: true,
+    experimentalVK: false, gdextensionLibs: [], serviceWorker: '', ensureCrossOriginIsolationHeaders: false,
+    fileSizes: { 'game.wasm': 39514754, 'game.pck': 19879540 },
+  });
+  engine.startGame({
+    onProgress: (cur, tot) => { if (tot > 0) fill.style.width = Math.min(100, cur / tot * 100) + '%'; },
+  }).then(() => {
+    document.getElementById('home').style.display = 'none';
+    document.body.classList.add('playing');
+    playing = true;
+    if (tmode === 'launcher') touchEl.style.display = 'block';
+    canvas.focus();
+  }, (err) => {
+    console.error(err);
+    msg.textContent = 'Error al iniciar: ' + (err && err.message ? err.message : err);
+    playBtn.textContent = 'JUGAR'; playBtn.disabled = false;
+  });
+}
+}
+</script>
+</body>
+</html>
