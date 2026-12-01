@@ -12,7 +12,7 @@ PICTURE: el propio juego a pantalla completa
 COLOUR and TYPE: negro, gris oscuro, acento verde-agua; fuente del sistema
 LAYOUT: pantalla de inicio centrada; en juego, cruceta izquierda y botones derecha
 */
-html,body{margin:0;height:100%;background:#000;color:#eee;font:16px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#eee;font:16px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:none}
 #home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#111;z-index:20;padding:16px}
 #home img{width:96px;height:96px;image-rendering:pixelated;border-radius:16px}
@@ -28,7 +28,8 @@ button.on{background:#1f6f68;border-color:#2fb3a6}
 #msg{font-size:14px;color:#e88;max-width:420px;text-align:center}
 /* táctil */
 #touch{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
-#touch .b,#dpad{position:absolute;pointer-events:auto;touch-action:none}
+#touch .b,#dpad{position:absolute;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#touch *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #touch .b{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-align:center;color:#fff;line-height:1.1}
 #touch .b.down,#dpad i.down{background:rgba(47,179,166,.55)}
 #dpad{left:calc(24px + env(safe-area-inset-left));bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25)}
@@ -167,6 +168,10 @@ function poll() {
 requestAnimationFrame(poll);
 window.addEventListener('touchstart', () => { if (playing && tmode === 'launcher') touchEl.style.display = 'block'; }, { passive: true });
 window.addEventListener('blur', releaseAll);
+// mantener apretado no debe abrir el menú del navegador ni seleccionar texto
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('selectstart', (e) => e.preventDefault());
+touchEl.addEventListener('touchstart', (e) => { if (e.target !== touchEl) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
 // ---------- carga comprimida (.gz) ----------
