@@ -1,0 +1,41 @@
+# Controles para Missing Archives (Godot 4.7)
+
+## Qué hay
+
+- `controles_tactiles.gd`: los botones táctiles del launcher (cruceta, SALTAR, GOLPE/HABLAR, ESQUIVAR, BLOQ., PUÑO, DISPARAR, RESPIRAR y pausa), dibujados dentro del juego.
+- `mando_ps4.gd`: el control de PS4. También sirve para PS5, Xbox y otros mandos.
+- `opciones_tactil.gd`: el selector del táctil (Launcher / Del juego / No) y la opacidad, para tu menú de opciones.
+
+Los botones simulan las mismas teclas que el teclado (Espacio, X, Shift, C, V, F, R, Escape y flechas). Si algo funciona con teclado, funciona con estos controles.
+
+## Instalar
+
+1. Copiá los 3 archivos `.gd` a tu proyecto, por ejemplo a `res://scripts/ui/`.
+2. Andá a **Proyecto → Configuración del proyecto → Globales** (Autoload) y agregá:
+   - `controles_tactiles.gd` con el nombre **ControlesTactiles**
+   - `mando_ps4.gd` con el nombre **MandoPS4**
+3. En tu escena de opciones, agregá un nodo **VBoxContainer** y ponele el script `opciones_tactil.gd`.
+4. Tus botones táctiles propios (`Tactil`) tienen que mostrarse solo en el modo "Del juego"; si no, vas a ver los dos juntos. Donde los muestres, agregá esta condición:
+   ```gdscript
+   visible = ControlesTactiles.modo == "juego"
+   ```
+   Y si querés enterarte cuando cambia el modo:
+   ```gdscript
+   ControlesTactiles.ajustes_cambiados.connect(func(): visible = ControlesTactiles.modo == "juego")
+   ```
+
+## Para que funcione el táctil
+
+En **Proyecto → Configuración del proyecto → Dispositivos de entrada → Pointing**:
+- **Emulate Mouse From Touch**: activado (viene así). Sirve para tocar los menús con el dedo.
+
+Para probar en la PC con el mouse:
+- Activá **Emulate Touch From Mouse**.
+- En `controles_tactiles.gd`, poné `PROBAR_EN_PC := true`.
+- Antes de exportar, volvé a dejarlo en `false`.
+
+## Notas
+
+- Los botones solo aparecen en pantallas táctiles. Se esconden al usar el mando y vuelven al tocar la pantalla.
+- Si un botón del mando ya estaba asignado en tu proyecto, `mando_ps4.gd` lo respeta y no agrega nada encima.
+- Si cambiás algún botón táctil de lugar o de tamaño, está todo en la lista `BOTONES` al principio de `controles_tactiles.gd`.
