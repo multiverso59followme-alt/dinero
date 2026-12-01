@@ -22,6 +22,7 @@ button{font:inherit;color:#eee;background:#2a2a2a;border:1px solid #444;border-r
 button.on{background:#1f6f68;border-color:#2fb3a6}
 #play{font-size:20px;font-weight:700;padding:12px 40px;background:#2fb3a6;color:#062b28;border:0}
 #pad{font-size:14px;color:#9a9a9a}
+#help{font-size:12px;color:#777;max-width:440px;text-align:center}
 #bar{width:min(320px,70vw);height:8px;background:#333;border-radius:4px;overflow:hidden;display:none}
 #bar i{display:block;height:100%;width:0;background:#2fb3a6}
 #msg{font-size:14px;color:#e88;max-width:420px;text-align:center}
@@ -54,6 +55,7 @@ button.on{background:#1f6f68;border-color:#2fb3a6}
   <button id="play">JUGAR</button>
   <div id="bar"><i></i></div>
   <div id="pad">Control: no detectado (tocá un botón del control)</div>
+  <div id="help">Control PS4: ✕ saltar · □ golpe · ○/R1 esquivar · L1 bloquear · △ puño · R2 disparar · L2 respirar · Options pausa</div>
   <div id="msg"></div>
 </div>
 
@@ -65,6 +67,8 @@ button.on{background:#1f6f68;border-color:#2fb3a6}
   <div class="b" data-k="ShiftLeft" style="right:calc(16px + env(safe-area-inset-right));bottom:84px">ESQUIVAR</div>
   <div class="b" data-k="KeyC"      style="right:calc(100px + env(safe-area-inset-right));bottom:118px">BLOQ.</div>
   <div class="b" data-k="KeyV"      style="right:calc(28px + env(safe-area-inset-right));bottom:170px;width:56px;height:56px">PUÑO</div>
+  <div class="b" data-k="KeyF"      style="right:calc(262px + env(safe-area-inset-right));bottom:24px;width:60px;height:60px">DISPARAR</div>
+  <div class="b" data-k="KeyR"      style="right:calc(184px + env(safe-area-inset-right));bottom:158px;width:56px;height:56px">RESPIRAR</div>
 </div>
 
 <div id="rot">Girá el celular para jugar en horizontal</div>
@@ -95,7 +99,7 @@ paintMode();
 // ---------- envío de teclas al juego ----------
 const canvas = document.getElementById('canvas');
 const KEYNAME = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
-  Space: ' ', KeyX: 'x', KeyC: 'c', KeyV: 'v', ShiftLeft: 'Shift', Escape: 'Escape', Enter: 'Enter' };
+  Space: ' ', KeyX: 'x', KeyC: 'c', KeyV: 'v', KeyF: 'f', KeyR: 'r', ShiftLeft: 'Shift', Escape: 'Escape', Enter: 'Enter' };
 const count = {};
 function send(code, down) {
   canvas.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',
@@ -131,7 +135,7 @@ function dpadMove(e) {
     if (a > -67.5 && a < 67.5) s.add('r');
     if (a > 112.5 || a < -112.5) s.add('l');
     if (a > 22.5 && a < 157.5) s.add('d');
-    if (a < -22.5 && a > -157.5) s.add('u');
+    if (a < -67.5 && a > -112.5) { s.clear(); s.add('u'); } // arriba = saltar en el juego: solo casi vertical
   }
   setDirs(s);
 }
@@ -140,34 +144,23 @@ dpad.addEventListener('pointermove', (e) => { if (e.pointerId === dpadId) dpadMo
 const dpadUp = (e) => { if (e.pointerId !== dpadId) return; dpadId = null; setDirs(new Set()); };
 dpad.addEventListener('pointerup', dpadUp); dpad.addEventListener('pointercancel', dpadUp);
 
-// ---------- control de PS4 (mapeo estándar) ----------
-// El juego no ve el control directamente (así no se duplican entradas en los menús);
-// el launcher lo lee y lo convierte en las teclas del juego.
-const realPads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
-try { Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true }); } catch (e) {}
-const GP = { 0: 'Space', 1: 'ShiftLeft', 2: 'KeyX', 3: 'KeyV', 4: 'KeyC', 5: 'KeyC', 6: 'ShiftLeft', 7: 'KeyV',
-  8: 'Escape', 9: 'Escape', 17: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
-const gpPrev = {};
+// ---------- control de PS4 ----------
+// Esta versión del juego ya trae soporte de control propio (✕ □ ○ △, L1/R1, L2/R2, Options),
+// así que el control va directo al juego. El launcher solo lo detecta y esconde el táctil al usarlo.
 const padEl = document.getElementById('pad');
 let padName = '', playing = false;
-function gpSet(key, on, code) {
-  if (!!gpPrev[key] === on) return;
-  gpPrev[key] = on; on ? press(code) : release(code);
-  if (on && playing && tmode === 'launcher') touchEl.style.display = 'none'; // usando control: esconder táctil
-}
+const gpPrev = [];
 function poll() {
   let pad = null;
-  try { for (const p of realPads()) if (p && p.connected) { pad = p; break; } } catch (e) {}
+  try { for (const p of navigator.getGamepads()) if (p && p.connected) { pad = p; break; } } catch (e) {}
   if (pad) {
     if (padName !== pad.id) { padName = pad.id; padEl.textContent = 'Control conectado: ' + pad.id.slice(0, 48); }
-    for (const i in GP) { const b = pad.buttons[i]; if (b) gpSet('b' + i, b.pressed || b.value > 0.5, GP[i]); }
-    const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
-    gpSet('al', x < -0.5, 'ArrowLeft'); gpSet('ar', x > 0.5, 'ArrowRight');
-    gpSet('ad', y > 0.6, 'ArrowDown'); gpSet('au', y < -0.75, 'ArrowUp');
+    let used = false;
+    pad.buttons.forEach((b, i) => { const on = b.pressed || b.value > 0.5; if (on && !gpPrev[i]) used = true; gpPrev[i] = on; });
+    if (Math.abs(pad.axes[0] || 0) > 0.5 || Math.abs(pad.axes[1] || 0) > 0.5) used = true;
+    if (used && playing && tmode === 'launcher') { releaseAll(); touchEl.style.display = 'none'; }
   } else if (padName) {
     padName = ''; padEl.textContent = 'Control: no detectado (tocá un botón del control)';
-    for (const k in gpPrev) gpPrev[k] = false;
-    releaseAll();
   }
   requestAnimationFrame(poll);
 }
@@ -209,7 +202,7 @@ function start() {
   const engine = new Engine({
     canvas, executable: 'game', mainPack: 'game.pck', args: [], canvasResizePolicy: 2, focusCanvas: true,
     experimentalVK: false, gdextensionLibs: [], serviceWorker: '', ensureCrossOriginIsolationHeaders: false,
-    fileSizes: { 'game.wasm': 39514754, 'game.pck': 19879540 },
+    fileSizes: { 'game.wasm': 39514754, 'game.pck': 26332992 },
   });
   engine.startGame({
     onProgress: (cur, tot) => { if (tot > 0) fill.style.width = Math.min(100, cur / tot * 100) + '%'; },
