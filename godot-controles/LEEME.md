@@ -39,3 +39,48 @@ Para probar en la PC con el mouse:
 - Los botones solo aparecen en pantallas táctiles. Se esconden al usar el mando y vuelven al tocar la pantalla.
 - Si un botón del mando ya estaba asignado en tu proyecto, `mando_ps4.gd` lo respeta y no agrega nada encima.
 - Si cambiás algún botón táctil de lugar o de tamaño, está todo en la lista `BOTONES` al principio de `controles_tactiles.gd`.
+
+---
+
+# Multijugador (hasta 3 jugadores, solo en la versión web)
+
+La partida se arma en la pantalla de inicio de la web. Uno toca **Crear partida** y recibe un código de 5 letras (o un enlace para compartir). Los demás lo escriben y tocan **Unirse**. Si ya hay 3 jugadores, el cuarto no puede entrar.
+
+## Qué hay
+
+- `multijugador.gd`: va dentro del juego. Recibe a los otros jugadores y los dibuja en tu nivel, con su nombre y su color.
+- `multijugador.js`: va en la web, al lado de `index.html`. Es la pantalla de crear/unirse y la conexión entre los jugadores.
+
+## Instalar en el juego
+
+1. Copiá `multijugador.gd` a tu proyecto.
+2. En **Proyecto → Configuración del proyecto → Globales**, agregalo con el nombre **Multijugador**.
+3. Para que encuentre a tu personaje, hacé una de estas dos cosas:
+   - Poné el nodo del jugador en el grupo **jugador** (pestaña Nodo → Grupos), o
+   - En el `_ready()` del script del jugador, escribí: `Multijugador.jugador_local = self`
+
+Con eso, cada uno ve a los demás moverse en el mismo nivel. Cada jugador juega su propia partida: los enemigos, objetos y diálogos no se comparten. Para compartir cosas (por ejemplo, pegarse en Batallas), usá los mensajes:
+
+```gdscript
+Multijugador.enviar("golpe", {"danio": 2})        # a todos
+Multijugador.enviar("golpe", {"danio": 2}, 3)     # solo al jugador 3
+Multijugador.mensaje_recibido.connect(func(de, tipo, datos): print(de, tipo, datos))
+```
+
+También tenés `Multijugador.activo`, `Multijugador.codigo`, `Multijugador.mi_id` (1 = el que creó la partida) y `Multijugador.jugadores`.
+
+## En la web
+
+En `index.html`, justo antes de `</body>`, agregá:
+
+```html
+<script src="multijugador.js"></script>
+```
+
+Si me mandás el juego, esto lo hago yo al publicarlo.
+
+## Límites
+
+- Usa un servidor público y gratuito (PeerJS) solo para presentar a los jugadores; después se conectan directo entre ellos.
+- Si el que creó la partida se va, la partida se termina para todos.
+- Algunas redes muy cerradas (por ejemplo, ciertos datos móviles o el wifi de algunas escuelas) pueden bloquear la conexión.
