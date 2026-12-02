@@ -26,7 +26,11 @@ signal mensaje_recibido(de: int, tipo: String, datos: Variant)
 const GRUPO_JUGADOR := "jugador"
 const SCRIPT_JUGADOR := "pix_jugador.gd"  # si no está en el grupo, se busca por este script
 const ENVIOS_POR_SEGUNDO := 15.0
-const SEGUNDOS_SIN_NOTICIAS := 3.0  # si un jugador no manda nada en este tiempo, se esconde
+const SEGUNDOS_SIN_NOTICIAS := 3.0
+## Pelear juntos: los golpes a las criaturas se comparten entre los que están en el mismo nivel.
+const BATALLAS_COMPARTIDAS := true
+## Si alguien empieza una batalla a esta distancia o menos, entrás con él.
+const DISTANCIA_PARA_UNIRSE := 220.0  # si un jugador no manda nada en este tiempo, se esconde
 
 ## El personaje que controlás. Si queda vacío, se busca en el grupo "jugador".
 var jugador_local: Node2D
@@ -43,6 +47,11 @@ var _estados := {}  # id -> último estado recibido
 var _vistos := {}   # id -> segundos desde el último estado
 var _munecos := {}  # id -> muñeco en el nivel
 var _encontrado: Node2D
+var _vidas := {}           # criatura -> vida que tenía (para notar los golpes)
+var _nivel_batalla: Node
+var _en_batalla_antes := false
+var _batalla_pendiente := {}  # aviso que llegó mientras estabas ocupado (en un diálogo)
+var _pendiente_desde := 0.0
 var _espera_busqueda := 0.0
 
 
@@ -63,6 +72,8 @@ func _process(delta: float) -> void:
 		_espera_envio = 1.0 / ENVIOS_POR_SEGUNDO
 		_mandar_estado()
 	_mover_munecos(delta)
+	if BATALLAS_COMPARTIDAS:
+		_vigilar_batallas()
 
 
 ## Manda un mensaje a todos (a = 0) o a un jugador. "datos" puede ser cualquier
@@ -109,6 +120,10 @@ func _leer_red() -> void:
 				if tipo == "_estado":
 					_estados[de] = e.get("datos", {})
 					_vistos[de] = 0.0
+				elif tipo == "_golpe":
+					_recibir_golpe(de, e.get("datos", {}))
+				elif tipo == "_batalla":
+					_recibir_batalla(e.get("datos", {}))
 				else:
 					mensaje_recibido.emit(de, tipo, e.get("datos"))
 			"fin":
@@ -281,6 +296,7 @@ func _crear_muneco(id: int, j: Node2D) -> Node2D:
 	etiqueta.size = Vector2(80, 12)
 	etiqueta.position = Vector2(-40, -alto - 12)
 	etiqueta.pivot_offset = etiqueta.size / 2.0  # para darlo vuelta sobre su centro
+	etiqueta.z_index = 50  # que no lo tapen las barras de vida
 	m.add_child(etiqueta)
 	m.set_meta("etiqueta", etiqueta)
 
@@ -326,3 +342,117 @@ func _quitar(id: int) -> void:
 	if m != null and is_instance_valid(m):
 		m.queue_free()
 	_munecos.erase(id)
+
+
+# ---------- pelear juntos ----------
+# Cada criatura se identifica por su lugar en la lista "creatures" del nivel,
+# que es igual para todos porque el nivel las crea siempre en el mismo orden.
+# Se manda la vida como fracción de la máxima, por si cada uno juega en otra dificultad.
+
+func _nivel_con_batallas(j: Node2D) -> Node:
+	if j == null:
+		return null
+	var lvl := j.get_parent()
+	if lvl == null or not ("creatures" in lvl) or not ("enc_on" in lvl):
+		return null
+	return lvl
+
+
+func _vigilar_batallas() -> void:
+	var j := _buscar_jugador()
+	var lvl := _nivel_con_batallas(j)
+	if lvl == null:
+		return
+	if lvl != _nivel_batalla:
+		_nivel_batalla = lvl
+		_vidas.clear()
+		_en_batalla_antes = false
+	var nivel := _nivel_de(j)
+	var lista: Array = lvl.creatures
+	for i in lista.size():
+		var c = lista[i]
+		if not is_instance_valid(c):
+			continue
+		var clave: int = c.get_instance_id()
+		var vida := float(c.hp)
+		var maxima := maxf(0.001, float(c.max_hp))
+		if _vidas.has(clave) and vida < float(_vidas[clave]) - 0.001:
+			# esta criatura recibió un golpe en mi pantalla: avisar a los demás
+			enviar("_golpe", {"n": nivel, "i": i, "k": String(c.kind),
+				"df": (float(_vidas[clave]) - vida) / maxima, "f": vida / maxima})
+		_vidas[clave] = vida
+
+	var en_batalla := bool(lvl.enc_on) and not bool(lvl.busy)
+	if en_batalla and not _en_batalla_antes:
+		var r: Rect2 = lvl.enc_rect
+		var cuales := []
+		for c in lvl.enc_enemies:
+			cuales.append(lista.find(c))
+		enviar("_batalla", {"n": nivel, "i": cuales, "r": [r.position.x, r.position.y, r.size.x, r.size.y]})
+	_en_batalla_antes = en_batalla
+
+	# entrar a una batalla que te avisaron mientras estabas ocupado
+	if not _batalla_pendiente.is_empty():
+		if Time.get_ticks_msec() / 1000.0 - _pendiente_desde > 30.0 or bool(lvl.enc_on):
+			_batalla_pendiente = {}
+		elif not bool(lvl.busy):
+			var d := _batalla_pendiente
+			_batalla_pendiente = {}
+			_recibir_batalla(d)
+
+
+func _recibir_golpe(de: int, d: Dictionary) -> void:
+	var j := _buscar_jugador()
+	var lvl := _nivel_con_batallas(j)
+	if lvl == null or String(d.get("n", "")) != _nivel_de(j):
+		return
+	var lista: Array = lvl.creatures
+	var i := int(d.get("i", -1))
+	if i < 0 or i >= lista.size():
+		return
+	var c = lista[i]
+	if not is_instance_valid(c) or c.dead or String(c.kind) != String(d.get("k", "")):
+		return
+	var maxima := float(c.max_hp)
+	var objetivo := minf(float(c.hp) - float(d.get("df", 0.0)) * maxima, float(d.get("f", 1.0)) * maxima)
+	var dano := float(c.hp) - objetivo
+	if dano <= 0.0:
+		return
+	# take_hit hace todo lo del juego: animación, fases del jefe, barra de vida y muerte.
+	# Con dirección 0 no hay empujón ni bloqueos de frente.
+	c.take_hit(dano, 0.0, false)
+	if not c.dead and float(c.hp) > objetivo:
+		c.hp = objetivo
+		if objetivo <= 0.0:
+			c.take_hit(1.0, 0.0, false)
+	_vidas[c.get_instance_id()] = float(c.hp)
+	# número de daño con el color del compañero
+	if lvl.get("vfx") and lvl.vfx.has_method("number") and lvl.has_method("num"):
+		var color: Color = jugadores.get(de, {}).get("color", Color.WHITE)
+		lvl.vfx.number(c.position + Vector2(0, -24), lvl.num(dano), color)
+
+
+func _recibir_batalla(d: Dictionary) -> void:
+	var j := _buscar_jugador()
+	var lvl := _nivel_con_batallas(j)
+	if lvl == null or String(d.get("n", "")) != _nivel_de(j):
+		return
+	if bool(lvl.enc_on) or not bool(lvl.get("combat")):
+		return
+	if bool(lvl.busy):
+		_batalla_pendiente = d  # cuando termine lo que está haciendo, entra
+		_pendiente_desde = Time.get_ticks_msec() / 1000.0
+		return
+	var a: Array = d.get("r", [])
+	if a.size() != 4:
+		return
+	var r := Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+	var p := j.global_position
+	if absf(p.x - r.get_center().x) > r.size.x / 2.0 + DISTANCIA_PARA_UNIRSE or absf(p.y - r.get_center().y) > 160.0:
+		return  # está lejos: sigue con lo suyo (igual comparte los golpes)
+	var lista: Array = lvl.creatures
+	for i in d.get("i", []):
+		var k := int(i)
+		if k >= 0 and k < lista.size() and is_instance_valid(lista[k]) and not lista[k].dead:
+			lvl.start_encounter(lista[k], 0.0, {"rect": r})
+			return

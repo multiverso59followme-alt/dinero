@@ -16,3 +16,8 @@ Después, en `missing-archives/index.html`:
 
 `override.cfg` le dice a Godot que cargue `Multijugador` como autoload. Si el juego ya trae
 `Multijugador` como autoload propio, no hace falta nada de esto.
+
+## Leer los scripts de un game.pck
+
+`gdc2gd.py` convierte un script compilado (`.gdc`, Godot 4.7) en texto legible.
+Sirve para ver cómo funciona el juego exportado. Necesita `pip install zstandard`.

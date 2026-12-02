@@ -59,7 +59,11 @@ La partida se arma en la pantalla de inicio de la web. Uno toca **Crear partida*
    - Poné el nodo del jugador en el grupo **jugador** (pestaña Nodo → Grupos), o
    - En el `_ready()` del script del jugador, escribí: `Multijugador.jugador_local = self`
 
-Con eso, cada uno ve a los demás moverse en el mismo nivel. Cada jugador juega su propia partida: los enemigos, objetos y diálogos no se comparten. Para compartir cosas (por ejemplo, pegarse en Batallas), usá los mensajes:
+Con eso, cada uno ve a los demás moverse en el mismo nivel.
+
+**Pelear juntos:** si están en el mismo nivel, pelean contra los mismos enemigos. Cuando uno le pega a una criatura, la de los demás recibe el mismo golpe (se ve el número con el color del compañero), y si muere, muere para todos. Si alguien empieza una batalla cerca tuyo, entrás al mismo recuadro; si estabas en un diálogo, entrás cuando termina. Los corazones, la experiencia, las monedas y los objetos son de cada uno. Se apaga con `BATALLAS_COMPARTIDAS := false`.
+
+Para compartir otras cosas, usá los mensajes:
 
 ```gdscript
 Multijugador.enviar("golpe", {"danio": 2})        # a todos
