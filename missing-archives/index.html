@@ -92,7 +92,7 @@ function start() {
   const engine = new Engine({
     canvas, executable: 'game', mainPack: 'game.pck', args: [], canvasResizePolicy: 2, focusCanvas: true,
     experimentalVK: false, gdextensionLibs: [], serviceWorker: '', ensureCrossOriginIsolationHeaders: false,
-    fileSizes: { 'game.wasm': 39514754, 'game.pck': 16271240 },
+    fileSizes: { 'game.wasm': 39514754, 'game.pck': 16311348 },
   });
   engine.startGame({
     onProgress: (cur, tot) => { if (tot > 0) fill.style.width = Math.min(100, cur / tot * 100) + '%'; },
