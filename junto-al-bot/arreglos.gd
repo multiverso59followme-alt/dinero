@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 		if menu is Control:
 			(menu as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for c in menu.find_children("*", "Control", true, false):
-			if (c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			if (c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE and not c.has_meta("ma_tocable"):
 				(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if String(menu.get("state")) != "main":
 		_espera = 0.0

@@ -674,16 +674,96 @@ class EntradaVirtual:
 		return (1.0 if ahora.has(pos) else 0.0) - (1.0 if ahora.has(neg) else 0.0)
 	func fin_de_cuadro() -> void:
 		recien.clear()
+	# deja apretado exactamente lo que se pide (lo que ya estaba apretado no cuenta como recién)
+	func poner(deseo: Dictionary) -> void:
+		for k in ahora.keys():
+			if not deseo.has(k):
+				ahora.erase(k)
+		for k in deseo:
+			press(k)
 
 var entrada := EntradaVirtual.new()
-var cerebro: Node
+var cerebro: Node          # el bot de batalla (bot_aliado.gd)
+var seguir_a: Node2D       # en la historia: el jugador al que acompaña
+var _salto_cd := 0.0
+var _trabado := 0.0
+var _ultimo_x := 0.0
+
+const DISTANCIA_COMODA := 30.0   # a esta distancia del jugador deja de caminar
+const DISTANCIA_MAXIMA := 340.0  # más lejos que esto, reaparece a tu lado
 
 
 func _physics_process(delta: float) -> void:
-	if cerebro and cerebro.has_method("pensar"):
-		cerebro.pensar(delta)
+	var lvl: = get_parent()
+	var en_batalla: = bool(lvl.get("enc_on"))
+	if en_batalla:
+		_entrar_al_recuadro(lvl)
+	if cerebro and en_batalla:
+		cerebro.pensar(delta)       # pelea como el bot de Batallas
+	elif seguir_a != null and is_instance_valid(seguir_a):
+		entrada.poner(_seguir(lvl, delta))
+	else:
+		entrada.poner({})
 	_fisica(delta)
 	entrada.fin_de_cuadro()
+
+
+# ---------- acompañar en la historia ----------
+
+func _seguir(lvl: Node, delta: float) -> Dictionary:
+	var deseo: = {}
+	var p: = seguir_a
+	if bool(lvl.get("busy")) or bool(p.get("frozen")):
+		return deseo  # diálogos y escenas: quieto
+	var dx: = p.global_position.x - global_position.x
+	var dy: = p.global_position.y - global_position.y
+	var fondo: = float(lvl.get("H")) * float(lvl.get("T")) + 48.0 if lvl.get("H") != null and lvl.get("T") != null else 99999.0
+	if Vector2(dx, dy).length() > DISTANCIA_MAXIMA or global_position.y > fondo:
+		aparecer_junto_a(p)
+		return deseo
+	var camina: = absf(dx) > DISTANCIA_COMODA
+	if camina:
+		deseo["mover_der" if dx > 0.0 else "mover_izq"] = true
+	# si camina pero no avanza, algo lo traba: saltar
+	if camina and absf(global_position.x - _ultimo_x) < 0.3:
+		_trabado += delta
+	else:
+		_trabado = 0.0
+	_ultimo_x = global_position.x
+	_salto_cd -= delta
+	var quiere_subir: = dy < -28.0 and absf(dx) < 140.0
+	var pared: = camina and is_on_wall()
+	if is_on_floor() and _salto_cd <= 0.0 and (quiere_subir or pared or _trabado > 0.25):
+		deseo["saltar"] = true
+		_salto_cd = 0.35
+		_trabado = 0.0
+	elif not is_on_floor() and velocity.y < 0.0 and entrada.pressed("saltar") and (quiere_subir or pared):
+		deseo["saltar"] = true  # mantener apretado para saltar alto
+	return deseo
+
+
+func aparecer_junto_a(p: Node2D) -> void:
+	var lado: = -1.0 if float(p.get("face")) >= 0.0 else 1.0
+	global_position = p.global_position + Vector2(lado * 18.0, -6.0)
+	velocity = Vector2.ZERO
+	var lvl: = get_parent()
+	if lvl.has_method("fx"):
+		lvl.fx("hojas", global_position + Vector2(0, -10))
+
+
+# al empezar una batalla, que quede adentro del recuadro (si no, queda del otro lado de la pared)
+func _entrar_al_recuadro(lvl: Node) -> void:
+	var r: Rect2 = lvl.get("enc_rect") if lvl.get("enc_rect") != null else Rect2()
+	if r.size == Vector2.ZERO:
+		return
+	if r.grow(-6.0).has_point(global_position + Vector2(0, -6)):
+		return
+	var p = lvl.get("player")
+	if p == null:
+		return
+	var x: float = clampf(p.global_position.x + 20.0, r.position.x + 14.0, r.end.x - 14.0)
+	global_position = Vector2(x, p.global_position.y - 4.0)
+	velocity = Vector2.ZERO
 
 
 func _atacar(rect: Rect2, dmg: float, charged: bool, swing: int, down: = false) -> bool:

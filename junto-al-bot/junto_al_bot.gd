@@ -1,30 +1,36 @@
 extends Node
-## "TÚ + BOT" en Batallas: jugás vos y el bot pelea a tu lado con su propio personaje.
+## Compañero bot: un segundo personaje manejado por el bot, como si fuera otro jugador.
 ##
-## Autoload "JuntoAlBot". Agrega al menú de Batallas la opción
-##   MODO: BOT SOLO   (como siempre: el bot maneja a tu personaje)
-##   MODO: TÚ + BOT   (vos manejás a tu personaje y el bot a un compañero)
-## Se cambia tocándola, con clic o con C / L1 (bloquear). Queda guardada.
+## Autoload "JuntoAlBot".
+## - Menú principal: "COMPAÑERO BOT: SÍ / NO". Con SÍ, en toda la historia te acompaña:
+##   te sigue por los niveles, entra a las batallas con vos y pelea a tu lado.
+## - Menú de Batallas: "MODO: BOT SOLO / TÚ + BOT". Con TÚ + BOT jugás vos y el bot
+##   pelea a tu lado (con BOT SOLO, como siempre, el bot maneja a tu personaje).
+## Las dos opciones se cambian tocándolas, con clic o con C / L1 (bloquear), y quedan guardadas.
 
 const ARCHIVO := "user://junto_al_bot.cfg"
-const SCRIPT_MENU := "scripts/batallas.gd"
+const SCRIPT_MENU := "scripts/menu.gd"
+const SCRIPT_BATALLAS := "scripts/batallas.gd"
 const SCRIPT_ARENA := "scripts/nivel/arena.gd"
 const ACCIONES := ["mover_izq", "mover_der", "saltar", "golpe", "bloquear", "esquivar", "mover_abajo", "especial"]
 const COLOR_COMPANERO := Color(0.72, 1.0, 0.78)
 
-var junto := false:
+var junto := false:     # Batallas: TÚ + BOT
 	set(v):
 		junto = v
-		var cfg := ConfigFile.new()
-		cfg.set_value("batallas", "junto", junto)
-		cfg.save(ARCHIVO)
+		_guardar()
+		_pintar()
+var historia := false:  # Historia: compañero bot
+	set(v):
+		historia = v
+		_guardar()
 		_pintar()
 
-var _boton: Label
+var _boton: Label         # la opción que se ve en el menú actual
+var _boton_es_historia := false
 var _escena_lista: Node
-
-
 var _arena_junto: Node
+var _cargando := false
 
 
 func _ready() -> void:
@@ -32,7 +38,19 @@ func _ready() -> void:
 	process_priority = 100  # después de la arena, para corregir su cartel
 	var cfg := ConfigFile.new()
 	if cfg.load(ARCHIVO) == OK:
+		_cargando = true
 		junto = bool(cfg.get_value("batallas", "junto", false))
+		historia = bool(cfg.get_value("historia", "companero", false))
+		_cargando = false
+
+
+func _guardar() -> void:
+	if _cargando:
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("batallas", "junto", junto)
+	cfg.set_value("historia", "companero", historia)
+	cfg.save(ARCHIVO)
 
 
 func _process(_delta: float) -> void:
@@ -47,11 +65,23 @@ func _process(_delta: float) -> void:
 	var ruta := _ruta_script(cs)
 	if ruta.ends_with(SCRIPT_MENU):
 		if cs.is_node_ready():
-			_poner_boton(cs)
+			_poner_boton(cs, true)
+			_escena_lista = cs
+	elif ruta.ends_with(SCRIPT_BATALLAS):
+		if cs.is_node_ready():
+			_poner_boton(cs, false)
 			_escena_lista = cs
 	elif ruta.ends_with(SCRIPT_ARENA):
-		if junto and cs.get("bot") != null and cs.get("player") != null:
-			_poner_companero(cs)
+		if not junto:
+			_escena_lista = cs
+		elif cs.get("bot") != null and cs.get("player") != null:
+			_poner_en_arena(cs)
+			_escena_lista = cs
+	elif _es_nivel(cs):
+		if not historia:
+			_escena_lista = cs
+		elif cs.get("player") != null and (cs.player as Node).is_inside_tree():
+			_poner_en_historia(cs)
 			_escena_lista = cs
 	else:
 		_escena_lista = cs
@@ -61,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _boton == null or not is_instance_valid(_boton) or not _boton.is_inside_tree():
 		return
 	if event.is_action_pressed("bloquear") and not event.is_echo():
-		junto = not junto
+		_cambiar()
 		get_viewport().set_input_as_handled()
 
 
@@ -70,54 +100,69 @@ func _ruta_script(n: Node) -> String:
 	return s.resource_path if s else ""
 
 
-# ---------- menú de Batallas ----------
+func _es_nivel(n: Node) -> bool:
+	return "creatures" in n and "enc_on" in n and "player" in n
 
-func _poner_boton(menu: Node) -> void:
+
+# ---------- opciones en los menús ----------
+
+func _poner_boton(menu: Node, es_historia: bool) -> void:
+	_boton_es_historia = es_historia
+	var pos := Vector2(276, 316) if es_historia else Vector2(470, 276)
 	if menu.has_method("_lbl"):
-		_boton = menu._lbl("", 12, Color("fff6dc"), Vector2(470, 276))
+		_boton = menu._lbl("", 12, Color("fff6dc"), pos)
 	else:
 		_boton = Label.new()
-		_boton.position = Vector2(470, 276)
+		_boton.position = pos
+		if es_historia and ResourceLoader.exists("res://fonts/pixel_font.fnt"):
+			_boton.add_theme_font_override("font", load("res://fonts/pixel_font.fnt"))
+			_boton.add_theme_font_size_override("font_size", 12)
 		menu.add_child(_boton)
-	_boton.size = Vector2(160, 18)
+	_boton.size = Vector2(300, 16) if es_historia else Vector2(160, 18)
+	if es_historia:
+		_boton.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_boton.mouse_filter = Control.MOUSE_FILTER_STOP
+	_boton.set_meta("ma_tocable", true)  # Arreglos no le saca los toques
 	_boton.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
-			junto = not junto)
+			_cambiar())
 	_pintar()
+
+
+func _cambiar() -> void:
+	if _boton_es_historia:
+		historia = not historia
+	else:
+		junto = not junto
 
 
 func _pintar() -> void:
 	if _boton == null or not is_instance_valid(_boton):
 		return
 	var ayuda := "(toca)" if DisplayServer.is_touchscreen_available() else "(C)"
-	_boton.text = ("MODO: TÚ + BOT  " if junto else "MODO: BOT SOLO  ") + ayuda
-	_boton.add_theme_color_override("font_color", Color("7ee08a") if junto else Color("ffe066"))
+	var activo := historia if _boton_es_historia else junto
+	if _boton_es_historia:
+		_boton.text = ("compañero bot: SÍ  " if historia else "compañero bot: no  ") + ayuda
+	else:
+		_boton.text = ("MODO: TÚ + BOT  " if junto else "MODO: BOT SOLO  ") + ayuda
+	_boton.add_theme_color_override("font_color", Color("7ee08a") if activo else Color("ffe066") if not _boton_es_historia else Color("8a8a98"))
 
 
-# ---------- arena ----------
+# ---------- el compañero ----------
 
-func _poner_companero(arena: Node) -> void:
-	# el bot de siempre deja de manejar a tu personaje
-	var viejo: Node = arena.bot
-	viejo.set_physics_process(false)
-	viejo.queue_free()
-	for a in ACCIONES:
-		if InputMap.has_action(a):
-			Input.action_release(a)
-
-	var jugador: Node2D = arena.player
+func _crear_companero(nivel: Node) -> CharacterBody2D:
+	var jugador: Node2D = nivel.player
 	var companero := CharacterBody2D.new()
 	companero.set_script(load("res://junto-al-bot/aliado_bot.gd"))
 	companero.name = "CompaneroBot"
-	companero.position = jugador.position + Vector2(28, 0)
+	companero.position = jugador.position + Vector2(-20, 0)
 	companero.z_index = jugador.z_index
 	# lo mismo que el nivel le da a tu personaje: poder pelear, habilidades y estadísticas
 	for prop in ["combat", "can_attack", "can_double_jump", "can_down", "can_wall", "air_dash", "dash_time", "st", "arma"]:
 		var v = jugador.get(prop)
 		if v != null:
 			companero.set(prop, v)
-	arena.add_child(companero)
+	nivel.add_child(companero)
 	companero.collision_layer = 0  # no te empuja; sí choca con el piso y las paredes
 	companero.collision_mask = 1
 	companero.modulate = COLOR_COMPANERO
@@ -137,8 +182,31 @@ func _poner_companero(arena: Node) -> void:
 	var cerebro: Node = load("res://junto-al-bot/bot_aliado.gd").new()
 	companero.add_child(cerebro)
 	cerebro.set_physics_process(false)  # piensa cuando el compañero se lo pide
-	cerebro.setup(arena, companero)
+	cerebro.setup(nivel, companero)
 	companero.cerebro = cerebro
+	return companero
+
+
+# Historia: te sigue y pelea con vos. El nivel no se entera (su "bot" sigue vacío),
+# así que tus estadísticas, la magia y los esquives siguen siendo tuyos.
+func _poner_en_historia(nivel: Node) -> void:
+	if nivel.has_node("CompaneroBot"):
+		return
+	var companero := _crear_companero(nivel)
+	companero.seguir_a = nivel.player
+
+
+# Batallas con TÚ + BOT: el bot de siempre deja de manejar a tu personaje
+# y maneja al compañero.
+func _poner_en_arena(arena: Node) -> void:
+	var viejo: Node = arena.bot
+	viejo.set_physics_process(false)
+	viejo.queue_free()
+	for a in ACCIONES:
+		if InputMap.has_action(a):
+			Input.action_release(a)
+	var companero := _crear_companero(arena)
+	companero.position = (arena.player as Node2D).position + Vector2(28, 0)
 	# la arena usa "bot" para el cartel de arriba y el resumen final
-	arena.bot = cerebro
+	arena.bot = companero.cerebro
 	_arena_junto = arena

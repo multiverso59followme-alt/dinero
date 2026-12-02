@@ -1,19 +1,31 @@
-# TÚ + BOT (modo Batallas)
+# Compañero bot
 
-En el menú de Batallas aparece **MODO: BOT SOLO / MODO: TÚ + BOT**. Se cambia tocándolo, con clic o con C / L1.
+Un segundo personaje manejado por el bot, como si fuera otro jugador.
 
-- **BOT SOLO**: como siempre, el bot maneja a tu personaje.
-- **TÚ + BOT**: vos manejás a tu personaje y el bot pelea a tu lado con un compañero (más verde, con "BOT" arriba).
+## En la historia
 
-Las criaturas te atacan a vos. El compañero no recibe daño, y sus golpes no cuentan para "lo que estudié de ti".
+En el menú principal, abajo a la derecha: **compañero bot: no / SÍ**. Se cambia tocándolo, con clic o con C / L1.
+
+Con SÍ, en todos los niveles:
+- te sigue caminando y salta cuando subís o cuando algo lo traba;
+- si queda muy lejos o se cae a un pozo, aparece a tu lado;
+- en las batallas entra al recuadro con vos y pelea con la inteligencia del bot de Batallas;
+- en diálogos y escenas se queda quieto.
+
+Las criaturas te atacan a vos; el compañero no recibe daño. Tus estadísticas, tu magia y tus esquives siguen siendo tuyos.
+
+## En Batallas
+
+En el menú de Batallas: **MODO: BOT SOLO / TÚ + BOT**. Con TÚ + BOT manejás vos a tu personaje y el bot pelea a tu lado. Con BOT SOLO, como siempre, el bot maneja a tu personaje.
 
 ## Archivos
 
-- `junto_al_bot.gd`: autoload **JuntoAlBot**. Pone la opción en el menú y al compañero en la arena.
-- `aliado_bot.gd`: el compañero. Es una copia de `pix_jugador.gd` que obedece a un control virtual en vez del teclado.
-- `bot_aliado.gd`: su cerebro. Es una copia de `bot.gd` que maneja al compañero.
+- `junto_al_bot.gd`: autoload **JuntoAlBot**. Pone las opciones en los menús y al compañero en los niveles y en la arena.
+- `aliado_bot.gd`: el compañero. Es una copia de `pix_jugador.gd` que obedece a un control virtual en vez del teclado; sabe seguirte y meterse en el recuadro de batalla.
+- `bot_aliado.gd`: su cerebro en las batallas. Es una copia de `bot.gd` que maneja al compañero.
+- `arreglos.gd`: autoload **Arreglos** (ver abajo).
 
-Para meterlos en tu proyecto: copiá la carpeta `junto-al-bot` a `res://junto-al-bot/` y agregá `junto_al_bot.gd` como autoload con el nombre **JuntoAlBot**.
+Para meterlos en tu proyecto: copiá la carpeta `junto-al-bot` a `res://junto-al-bot/` y agregá `junto_al_bot.gd` (**JuntoAlBot**) y `arreglos.gd` (**Arreglos**) como autoloads.
 
 # Arreglos del menú (arreglos.gd)
 
