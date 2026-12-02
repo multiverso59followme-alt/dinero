@@ -9,9 +9,8 @@ extends Node
 ## - Cada jugador manda dónde está su personaje y qué animación tiene (15 veces por segundo).
 ## - Si otro jugador está en tu mismo nivel, aparece como un "muñeco" con su nombre y su color.
 ##
-## Para que encuentre a tu personaje, hacé UNA de estas dos cosas:
-## - Poné el nodo del jugador en el grupo "jugador" (pestaña Nodo → Grupos), o
-## - En el _ready() del jugador:  Multijugador.jugador_local = self
+## Encuentra solo a tu personaje (el nodo con pix_jugador.gd). Si algún día cambia,
+## poné el jugador en el grupo "jugador" o, en su _ready():  Multijugador.jugador_local = self
 ##
 ## Para mandar tus propios mensajes (por ejemplo, golpes en Batallas):
 ##   Multijugador.enviar("golpe", {"danio": 2})        # a todos
@@ -25,6 +24,7 @@ signal jugador_salio(id: int)
 signal mensaje_recibido(de: int, tipo: String, datos: Variant)
 
 const GRUPO_JUGADOR := "jugador"
+const SCRIPT_JUGADOR := "pix_jugador.gd"  # si no está en el grupo, se busca por este script
 const ENVIOS_POR_SEGUNDO := 15.0
 const SEGUNDOS_SIN_NOTICIAS := 3.0  # si un jugador no manda nada en este tiempo, se esconde
 
@@ -42,6 +42,8 @@ var _espera_envio := 0.0
 var _estados := {}  # id -> último estado recibido
 var _vistos := {}   # id -> segundos desde el último estado
 var _munecos := {}  # id -> muñeco en el nivel
+var _encontrado: Node2D
+var _espera_busqueda := 0.0
 
 
 func _ready() -> void:
@@ -147,7 +149,24 @@ func _buscar_jugador() -> Node2D:
 	if is_instance_valid(jugador_local) and jugador_local.is_inside_tree():
 		return jugador_local
 	var n := get_tree().get_first_node_in_group(GRUPO_JUGADOR)
-	return n as Node2D
+	if n is Node2D:
+		return n
+	# Si no está en el grupo, lo busca por su script (pix_jugador.gd).
+	if is_instance_valid(_encontrado) and _encontrado.is_inside_tree():
+		return _encontrado
+	_espera_busqueda -= get_process_delta_time()
+	if _espera_busqueda > 0.0:
+		return null
+	_espera_busqueda = 0.5
+	var raiz := get_tree().current_scene
+	if raiz == null:
+		return null
+	for c in raiz.find_children("*", "CharacterBody2D", true, false):
+		var s: Script = c.get_script()
+		if s and s.resource_path.ends_with(SCRIPT_JUGADOR):
+			_encontrado = c
+			return c
+	return null
 
 
 ## Identifica el nivel: la escena más cercana que contiene al jugador.

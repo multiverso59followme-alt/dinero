@@ -171,7 +171,7 @@
   }
   // El anfitrión reparte cada mensaje: a = 0 es para todos, si no, para ese jugador.
   function entregar(de, a, tipo, datos) {
-    if (a === 0 || a === miId) avisar({ ev: 'msg', de, tipo, datos });
+    if ((a === 0 || a === miId) && de !== miId) avisar({ ev: 'msg', de, tipo, datos });
     const m = { t: 'msg', de, tipo, datos };
     if (a === 0) difundir(m, de);
     else if (a !== miId) { const c = conexiones.get(a); if (c && c.open) c.send(m); }
