@@ -7,172 +7,58 @@
 <style>
 /*
 VOICE: sencillo, cómodo, nada que distraiga del juego
-IDEA: la carcasa de una consola portátil: botones grandes, semitransparentes
-PICTURE: el propio juego a pantalla completa
-COLOUR and TYPE: negro, gris oscuro, acento verde-agua; fuente del sistema
-LAYOUT: pantalla de inicio centrada; en juego, cruceta izquierda y botones derecha
+IDEA: pantalla de arranque de consola portátil
+PICTURE: el ícono del juego y el propio juego a pantalla completa
+COLOUR and TYPE: negro y gris oscuro, acento verde-agua; fuente del sistema
+LAYOUT: todo centrado; el juego ocupa toda la pantalla
 */
-html,body{margin:0;height:100%;background:#000;color:#eee;font:16px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#eee;font:16px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:none}
-#home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#111;z-index:20;padding:16px}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#111;z-index:20;padding:16px;text-align:center}
 #home img{width:96px;height:96px;image-rendering:pixelated;border-radius:16px}
 #home h1{margin:0;font-size:26px}
-.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
-button{font:inherit;color:#eee;background:#2a2a2a;border:1px solid #444;border-radius:10px;padding:10px 14px;min-height:44px}
-button.on{background:#1f6f68;border-color:#2fb3a6}
-#play{font-size:20px;font-weight:700;padding:12px 40px;background:#2fb3a6;color:#062b28;border:0}
-#pad{font-size:14px;color:#9a9a9a}
-#help{font-size:12px;color:#777;max-width:440px;text-align:center}
+button{font:inherit;border:0;border-radius:10px;min-height:44px}
+#play{font-size:20px;font-weight:700;padding:12px 40px;background:#2fb3a6;color:#062b28}
+#play:disabled{opacity:.7}
 #bar{width:min(320px,70vw);height:8px;background:#333;border-radius:4px;overflow:hidden;display:none}
 #bar i{display:block;height:100%;width:0;background:#2fb3a6}
-#msg{font-size:14px;color:#e88;max-width:420px;text-align:center}
-/* táctil */
-#touch{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
-#touch .b,#dpad{position:absolute;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#touch *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#touch .b{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-align:center;color:#fff;line-height:1.1}
-#touch .b.down,#dpad i.down{background:rgba(47,179,166,.55)}
-#dpad{left:calc(24px + env(safe-area-inset-left));bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25)}
-#dpad i{position:absolute;width:46px;height:46px;border-radius:10px;background:rgba(255,255,255,.14)}
-#dpad i[data-d=u]{left:52px;top:6px}#dpad i[data-d=d]{left:52px;bottom:6px}
-#dpad i[data-d=l]{left:6px;top:52px}#dpad i[data-d=r]{right:6px;top:52px}
+#pad{font-size:14px;color:#9a9a9a}
+#help{font-size:12px;color:#777;max-width:440px}
+#msg{font-size:14px;color:#e88;max-width:420px}
 #rot{position:fixed;inset:0;z-index:30;background:#111;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
-@media (orientation:portrait){body.playing #rot{display:flex}}
+@media (orientation:portrait){body.playing.touch #rot{display:flex}}
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
 
 <div id="home">
-  <img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAAAXNSR0IArs4c6QAAAp5JREFUeJzt3bFNw1AUQNEEhT5llB7aSDAAmYMpGCVjMAYLUNAyAKKkpwg9ShpQ8h3dc0pblp6Lqyc33/OH58f9DKKuRg8AIwmANAGQJgDSBEDa4tiNt6eXM44Bp7XZbQ9etwFIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiDt6Nmg5/b1+TF6BM5ouVqPHmE2m9kAxAmANAGQNplvgN9e37//9NzdzWRfKW0+n48e4SAbgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIy/9S8dR/L9zv9/96furzXTobgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiAtfy7Q1M/Fmfp8l84GIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSFqMHOOb+9nr0CATYAKQJgDQBkDaZb4Dlaj16BIJsANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASDt6Nuhmtz3jGDCGDUCaAEgTAGkCIE0ApP0A9xcaaRSMEvsAAAAASUVORK5CYII=">
+  <img alt="" src="data:image/png;base64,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">
   <h1>Missing Archives</h1>
-  <div class="row" id="tmode">
-    <span>Táctil:</span>
-    <button data-m="launcher">Launcher</button>
-    <button data-m="juego">Del juego</button>
-    <button data-m="off">No</button>
-  </div>
-  <div class="row"><span>Opacidad</span><input id="op" type="range" min="20" max="100" value="70"></div>
   <button id="play">JUGAR</button>
   <div id="bar"><i></i></div>
   <div id="pad">Control: no detectado (tocá un botón del control)</div>
-  <div id="help">Control PS4: ✕ saltar · □ golpe · ○/R1 esquivar · L1 bloquear · △ puño · R2 disparar · L2 respirar · Options pausa</div>
+  <div id="help">Los controles táctiles y el control de PS4 los maneja el juego. El tipo de táctil se cambia en Opciones → Táctil (Launcher / Del juego / No).</div>
   <div id="msg"></div>
-</div>
-
-<div id="touch">
-  <div id="dpad"><i data-d="u"></i><i data-d="d"></i><i data-d="l"></i><i data-d="r"></i></div>
-  <div class="b" data-k="Escape" style="right:calc(16px + env(safe-area-inset-right));top:12px;width:52px;height:52px">II</div>
-  <div class="b" data-k="Space"     style="right:calc(96px + env(safe-area-inset-right));bottom:20px;width:76px;height:76px">SALTAR</div>
-  <div class="b" data-k="KeyX"      style="right:calc(180px + env(safe-area-inset-right));bottom:70px">GOLPE<br>HABLAR</div>
-  <div class="b" data-k="ShiftLeft" style="right:calc(16px + env(safe-area-inset-right));bottom:84px">ESQUIVAR</div>
-  <div class="b" data-k="KeyC"      style="right:calc(100px + env(safe-area-inset-right));bottom:118px">BLOQ.</div>
-  <div class="b" data-k="KeyV"      style="right:calc(28px + env(safe-area-inset-right));bottom:170px;width:56px;height:56px">PUÑO</div>
-  <div class="b" data-k="KeyF"      style="right:calc(262px + env(safe-area-inset-right));bottom:24px;width:60px;height:60px">DISPARAR</div>
-  <div class="b" data-k="KeyR"      style="right:calc(184px + env(safe-area-inset-right));bottom:158px;width:56px;height:56px">RESPIRAR</div>
 </div>
 
 <div id="rot">Girá el celular para jugar en horizontal</div>
 
 <script>
 {
-// ---------- ajustes ----------
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('ma_' + k); return v == null ? d : v; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('ma_' + k, v); } catch (e) {} },
-};
-const isTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
-let tmode = store.get('tmode', isTouch ? 'launcher' : 'off');
-const op = document.getElementById('op');
-op.value = store.get('op', '70');
-const touchEl = document.getElementById('touch');
-function paintMode() {
-  for (const b of document.querySelectorAll('#tmode button')) b.classList.toggle('on', b.dataset.m === tmode);
-}
-document.getElementById('tmode').addEventListener('click', (e) => {
-  const m = e.target.dataset && e.target.dataset.m;
-  if (m) { tmode = m; store.set('tmode', m); paintMode(); }
-});
-op.addEventListener('input', () => { store.set('op', op.value); touchEl.style.opacity = op.value / 100; });
-touchEl.style.opacity = op.value / 100;
-paintMode();
+if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.body.classList.add('touch');
 
-// ---------- envío de teclas al juego ----------
-const canvas = document.getElementById('canvas');
-const KEYNAME = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
-  Space: ' ', KeyX: 'x', KeyC: 'c', KeyV: 'v', KeyF: 'f', KeyR: 'r', ShiftLeft: 'Shift', Escape: 'Escape', Enter: 'Enter' };
-const count = {};
-function send(code, down) {
-  canvas.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',
-    { code, key: KEYNAME[code] || code, bubbles: true, cancelable: true, shiftKey: down && code === 'ShiftLeft' }));
-}
-function press(code) { count[code] = (count[code] || 0) + 1; if (count[code] === 1) send(code, true); }
-function release(code) { if (!count[code]) return; count[code]--; if (count[code] === 0) send(code, false); }
-function releaseAll() { for (const c in count) { if (count[c]) { count[c] = 0; send(c, false); } } }
-
-// ---------- botones táctiles ----------
-for (const b of document.querySelectorAll('#touch .b')) {
-  const code = b.dataset.k; let id = null;
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; b.setPointerCapture(id); b.classList.add('down'); press(code); });
-  const up = (e) => { if (e.pointerId !== id) return; id = null; b.classList.remove('down'); release(code); };
-  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
-}
-// cruceta: deslizar el dedo cambia la dirección (8 direcciones)
-const dpad = document.getElementById('dpad');
-const DIRK = { u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight' };
-let dpadId = null, dpadHeld = new Set();
-function setDirs(next) {
-  for (const d of dpadHeld) if (!next.has(d)) release(DIRK[d]);
-  for (const d of next) if (!dpadHeld.has(d)) press(DIRK[d]);
-  dpadHeld = next;
-  for (const i of dpad.children) i.classList.toggle('down', next.has(i.dataset.d));
-}
-function dpadMove(e) {
-  const r = dpad.getBoundingClientRect();
-  const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-  const s = new Set();
-  if (Math.hypot(dx, dy) > r.width * 0.12) {
-    const a = Math.atan2(dy, dx) * 180 / Math.PI; // 0 = derecha, 90 = abajo
-    if (a > -67.5 && a < 67.5) s.add('r');
-    if (a > 112.5 || a < -112.5) s.add('l');
-    if (a > 22.5 && a < 157.5) s.add('d');
-    if (a < -67.5 && a > -112.5) { s.clear(); s.add('u'); } // arriba = saltar en el juego: solo casi vertical
-  }
-  setDirs(s);
-}
-dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (dpadId !== null) return; dpadId = e.pointerId; dpad.setPointerCapture(dpadId); dpadMove(e); });
-dpad.addEventListener('pointermove', (e) => { if (e.pointerId === dpadId) dpadMove(e); });
-const dpadUp = (e) => { if (e.pointerId !== dpadId) return; dpadId = null; setDirs(new Set()); };
-dpad.addEventListener('pointerup', dpadUp); dpad.addEventListener('pointercancel', dpadUp);
-
-// ---------- control de PS4 ----------
-// Esta versión del juego ya trae soporte de control propio (✕ □ ○ △, L1/R1, L2/R2, Options),
-// así que el control va directo al juego. El launcher solo lo detecta y esconde el táctil al usarlo.
+// ---------- detección del control (el juego lo lee directo) ----------
 const padEl = document.getElementById('pad');
-let padName = '', playing = false;
-const gpPrev = [];
+let padName = '';
 function poll() {
   let pad = null;
   try { for (const p of navigator.getGamepads()) if (p && p.connected) { pad = p; break; } } catch (e) {}
-  if (pad) {
-    if (padName !== pad.id) { padName = pad.id; padEl.textContent = 'Control conectado: ' + pad.id.slice(0, 48); }
-    let used = false;
-    pad.buttons.forEach((b, i) => { const on = b.pressed || b.value > 0.5; if (on && !gpPrev[i]) used = true; gpPrev[i] = on; });
-    if (Math.abs(pad.axes[0] || 0) > 0.5 || Math.abs(pad.axes[1] || 0) > 0.5) used = true;
-    if (used && playing && tmode === 'launcher') { releaseAll(); touchEl.style.display = 'none'; }
-  } else if (padName) {
-    padName = ''; padEl.textContent = 'Control: no detectado (tocá un botón del control)';
-  }
+  if (pad && padName !== pad.id) { padName = pad.id; padEl.textContent = 'Control conectado: ' + pad.id.slice(0, 48); }
+  if (!pad && padName) { padName = ''; padEl.textContent = 'Control: no detectado (tocá un botón del control)'; }
   requestAnimationFrame(poll);
 }
 requestAnimationFrame(poll);
-window.addEventListener('touchstart', () => { if (playing && tmode === 'launcher') touchEl.style.display = 'block'; }, { passive: true });
-window.addEventListener('blur', releaseAll);
-// mantener apretado no debe abrir el menú del navegador ni seleccionar texto
-document.addEventListener('contextmenu', (e) => e.preventDefault());
-document.addEventListener('selectstart', (e) => e.preventDefault());
-touchEl.addEventListener('touchstart', (e) => { if (e.target !== touchEl) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
 // ---------- carga comprimida (.gz) ----------
 const realFetch = window.fetch.bind(window);
@@ -188,12 +74,11 @@ window.fetch = function (input, init) {
 };
 
 // ---------- arrancar ----------
+const canvas = document.getElementById('canvas');
 const bar = document.getElementById('bar'), fill = bar.firstElementChild, msg = document.getElementById('msg');
 const playBtn = document.getElementById('play');
 playBtn.addEventListener('click', () => {
   playBtn.disabled = true; playBtn.textContent = 'Cargando...'; bar.style.display = 'block';
-  // táctil "Launcher": el juego no detecta pantalla táctil y no muestra sus botones propios
-  if (tmode !== 'juego') { try { delete window.ontouchstart; delete Window.prototype.ontouchstart; delete Document.prototype.ontouchstart; } catch (e) {} }
   try { const fs = document.documentElement.requestFullscreen(); if (fs) fs.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
   const s = document.createElement('script');
   s.src = 'game.js';
@@ -207,15 +92,13 @@ function start() {
   const engine = new Engine({
     canvas, executable: 'game', mainPack: 'game.pck', args: [], canvasResizePolicy: 2, focusCanvas: true,
     experimentalVK: false, gdextensionLibs: [], serviceWorker: '', ensureCrossOriginIsolationHeaders: false,
-    fileSizes: { 'game.wasm': 39514754, 'game.pck': 26332992 },
+    fileSizes: { 'game.wasm': 39514754, 'game.pck': 16255452 },
   });
   engine.startGame({
     onProgress: (cur, tot) => { if (tot > 0) fill.style.width = Math.min(100, cur / tot * 100) + '%'; },
   }).then(() => {
     document.getElementById('home').style.display = 'none';
     document.body.classList.add('playing');
-    playing = true;
-    if (tmode === 'launcher') touchEl.style.display = 'block';
     canvas.focus();
   }, (err) => {
     console.error(err);
