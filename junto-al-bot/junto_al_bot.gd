@@ -90,7 +90,8 @@ func _poner_boton(menu: Node) -> void:
 func _pintar() -> void:
 	if _boton == null or not is_instance_valid(_boton):
 		return
-	_boton.text = "MODO: TÚ + BOT  (C)" if junto else "MODO: BOT SOLO  (C)"
+	var ayuda := "(toca)" if DisplayServer.is_touchscreen_available() else "(C)"
+	_boton.text = ("MODO: TÚ + BOT  " if junto else "MODO: BOT SOLO  ") + ayuda
 	_boton.add_theme_color_override("font_color", Color("7ee08a") if junto else Color("ffe066"))
 
 
