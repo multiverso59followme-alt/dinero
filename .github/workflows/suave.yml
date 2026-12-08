@@ -1,0 +1,35 @@
+name: Compilar Suave (Bedrock)
+
+on:
+  push:
+    paths:
+      - "suave-bedrock/**"
+      - ".github/workflows/suave.yml"
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: suave-bedrock
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: actions/cache@v6
+        with:
+          key: suave-env-linux-laz
+          path: suave-bedrock/tool/data
+      - run: pip install -r requirements.txt
+      - name: Bajar shaderc y los datos de materiales
+        run: ./build.sh setup
+      - name: Compilar el .mcpack para Android
+        run: ./build.sh pack -p android
+      - run: ls -la build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Suave-android-mcpack
+          path: suave-bedrock/build/*.mcpack
+          if-no-files-found: error
