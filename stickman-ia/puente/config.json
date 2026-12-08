@@ -1,5 +1,5 @@
 {
-  "puerto": 3000,
+  "puerto": 50505,
   "modelo": "auto",
   "responder": "auto",
   "vida_propia": true,

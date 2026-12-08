@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Puente IA para "AvA Stickman IA" — corre en el celular (Termux) o en una PC.
-// Minecraft Bedrock se conecta con /connect localhost:3000 y este programa:
+// Minecraft Bedrock se conecta con /connect localhost:50505 y este programa:
 //   • lee el chat del juego,
 //   • le pregunta a la IA de Groq qué dicen/hacen los stickmans,
 //   • y se lo manda al addon con /scriptevent.
@@ -22,7 +22,7 @@ const RUTA_MEMORIA = path.join(DIR, "memoria.json");
 
 // ------------------------------------------------------------------ config
 const CONFIG_DEF = {
-  puerto: 3000,
+  puerto: 50505,
   modelo: "auto",
   responder: "auto",        // auto: si hay stickmans cerca o los nombrás | siempre | mencion
   vida_propia: true,        // los stickmans charlan solos de vez en cuando
@@ -582,7 +582,8 @@ async function main() {
     con.iniciar().catch((e) => log(C.x, "Error al iniciar:", e.message));
   });
   servidor.on("error", (e) => {
-    if (e.code === "EADDRINUSE") log(C.x, `El puerto ${config.puerto} está ocupado. ¿Ya tenés el puente abierto en otra sesión?`);
+    if (e.code === "EADDRINUSE") log(C.x, `El puerto ${config.puerto} está ocupado. ¿Ya tenés el puente abierto en otra sesión? Si no, cambiá "puerto" en config.json.`);
+    else if (e.code === "EACCES") log(C.x, `Android no deja usar el puerto ${config.puerto}. Poné en config.json un número entre 1024 y 65535 (ej: 50505).`);
     else log(C.x, e.message);
     process.exit(1);
   });

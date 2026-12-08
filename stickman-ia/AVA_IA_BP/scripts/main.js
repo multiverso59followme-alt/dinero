@@ -951,7 +951,7 @@ async function menuPrincipal(p) {
   const cerca = stickmansCerca(p, 48).length;
   const estado = puenteActivo()
     ? `§aIA conectada§r (modelo §f${infoPuente.modelo}§r)\nHablá por el chat o con "Hablar".`
-    : "§6Modo local§r (sin IA de Groq). Para IA real abrí el puente en Termux y escribí\n§f/connect localhost:3000";
+    : "§6Modo local§r (sin IA de Groq). Para IA real abrí el puente en Termux y escribí\n§f/connect localhost:50505";
   const f = new ActionFormData()
     .title("§lTableta IA AvA")
     .body(`${estado}\n\nStickmans cerca: §e${cerca}§r`)
@@ -1154,7 +1154,7 @@ async function menuBatallas(p) {
 async function menuAjustes(p) {
   const estado = puenteActivo()
     ? `§aConectado§r\nModelo: §f${infoPuente.modelo}§r\nPuente v${infoPuente.version}\nAnfitrión: ${host()?.name ?? "?"}`
-    : "§6Sin conexión.§r\n\nPara IA real (Groq):\n1) Abrí Termux y ejecutá: §fnode puente.js§r\n2) En Ajustes > General desactivá \"Requerir WebSockets cifrados\"\n3) Con trucos activados, escribí en el chat:\n§f/connect localhost:3000";
+    : "§6Sin conexión.§r\n\nPara IA real (Groq):\n1) Abrí Termux y ejecutá: §fnode puente.js§r\n2) En Ajustes > General desactivá \"Requerir WebSockets cifrados\"\n3) Con trucos activados, escribí en el chat:\n§f/connect localhost:50505";
   const f = new ModalFormData().title("IA y ajustes")
     .toggle(`Estado del cerebro IA:\n${estado}\n\nAparición natural de stickmans`, ajustes.natural)
     .toggle("Charla espontánea en modo local", ajustes.charla)
@@ -1177,7 +1177,7 @@ async function menuAyuda(p) {
     "§lQué hace este addon§r",
     "Stickmans de Animator vs Animation (Red, Blue, Green, Yellow, TCO, TDL, TSC, Victim, King Orange, Purple, Pink, Deep Blue y Corn Dog Guy) con cerebro.",
     "",
-    "§lCon IA (Groq)§r: abrí el puente en Termux, escribí /connect localhost:3000 y hablales por el chat. Entienden lo que pedís: construir lo que imagines, poner carteles, pelear, seguirte, dar ítems, cambiar el clima, usar poderes y recordar cosas.",
+    "§lCon IA (Groq)§r: abrí el puente en Termux, escribí /connect localhost:50505 y hablales por el chat. Entienden lo que pedís: construir lo que imagines, poner carteles, pelear, seguirte, dar ítems, cambiar el clima, usar poderes y recordar cosas.",
     "",
     "§lSin IA§r: igual funcionan con el bot local y con esta tableta.",
     "",
@@ -1276,7 +1276,7 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
         p.setDynamicProperty("ava:tableta_dada", true);
         p.sendMessage("§b[AvA IA]§r Te di la §bTableta IA AvA§r. Usala para invocar stickmans, darles órdenes y hablarles.");
       }
-      p.sendMessage("§b[AvA IA]§r Para IA real: puente en Termux + §f/connect localhost:3000§r (más info en la tableta → Ayuda).");
+      p.sendMessage("§b[AvA IA]§r Para IA real: puente en Termux + §f/connect localhost:50505§r (más info en la tableta → Ayuda).");
     } catch (err) { log("bienvenida", err); }
   }, 60);
 });

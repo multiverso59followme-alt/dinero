@@ -24,33 +24,35 @@ Los addons de Minecraft no pueden conectarse a internet en un mundo normal, así
 
 ## 2. Activar la IA real (Android + Termux)
 
-1. Instalá **Termux desde F-Droid** (la versión de Play Store está vieja).
+1. Instalá **Termux desde Play Store** y actualizalo a la última versión. La primera vez abrilo y esperá a que termine de instalarse solo.
 2. Bajá `puente_stickman_ia.zip` al celular (queda en *Descargas*).
 3. En Termux, copiá y pegá esto de a una línea:
 
    ```bash
    termux-setup-storage
+   pkg update -y
    pkg install -y nodejs unzip
    cd ~ && unzip -o /sdcard/Download/puente_stickman_ia.zip && cd puente_stickman_ia
    node puente.js --probar
    node puente.js
    ```
 
+   `termux-setup-storage` te pide permiso para ver tus archivos: aceptalo, es para leer el zip de *Descargas*. Si `pkg` tira errores de repositorio o "unable to locate package", ejecutá `termux-change-repo`, elegí cualquier servidor (Enter, Enter) y repetí `pkg update -y`.
    Si tu zip no traía la clave, la primera vez te la pide: pegá tu clave `gsk_...` de Groq y se guarda en `clave.txt`.
    `--probar` verifica la clave y el modelo sin abrir Minecraft.
 4. En Minecraft: **Ajustes → General → desactivá "Requerir WebSockets cifrados"**.
 5. Volvé al mundo y escribí en el chat:
 
    ```
-   /connect localhost:3000
+   /connect localhost:50505
    ```
 
    Aparece *"Cerebro IA conectado"*. Desde ese momento les hablás por el chat como a cualquiera.
 6. Para que Android no cierre Termux: bajá la notificación de Termux y tocá **Acquire wakelock**, o ejecutá `termux-wake-lock` antes de arrancar el puente.
 
-**¿Otra vez?** Las próximas veces alcanza con: abrir Termux → `cd ~/puente_stickman_ia && node puente.js` → `/connect localhost:3000`.
+**¿Otra vez?** Las próximas veces alcanza con: abrir Termux → `cd ~/puente_stickman_ia && node puente.js` → `/connect localhost:50505`.
 
-**iPhone/iPad:** no hay Termux. Corré `node puente.js` en una PC en el mismo Wi-Fi y en Minecraft poné `/connect IP-DE-LA-PC:3000`.
+**iPhone/iPad:** no hay Termux. Corré `node puente.js` en una PC en el mismo Wi-Fi y en Minecraft poné `/connect IP-DE-LA-PC:50505`.
 
 ## 3. Qué podés pedirles (con IA)
 
@@ -94,9 +96,12 @@ También aparecen solos en el mundo; eso se puede desactivar en los ajustes.
 
 ## Problemas comunes
 
-- **"No se pudo conectar"**: desactivá *Requerir WebSockets cifrados*, fijate que el puente diga "Escuchando en el puerto 3000" y que los trucos estén activados.
+- **"No se pudo conectar"**: desactivá *Requerir WebSockets cifrados*, fijate que el puente diga "Escuchando en el puerto 50505" y que los trucos estén activados.
 - **Los stickmans se ven invisibles o con forma rara**: falta el addon original activado. Este complemento usa sus modelos.
 - **"La clave de Groq no es válida"**: editá `clave.txt` (`nano clave.txt`) o borralo y volvé a abrir el puente.
+- **`pkg` no instala nada (Termux de Play Store)**: actualizá Termux desde Play Store, ejecutá `termux-change-repo` y después `pkg update -y`. Si sigue fallando, desinstalá y reinstalá Termux.
+- **"Permission denied" con `/sdcard/Download`**: volvé a ejecutar `termux-setup-storage` y aceptá el permiso. También podés usar `~/storage/downloads/puente_stickman_ia.zip`.
+- **"El puerto 50505 está ocupado"**: cambiá `"puerto"` en `config.json` (`nano config.json`) por otro número entre 1024 y 65535, y usá ese mismo número en `/connect`. Android no deja usar puertos menores a 1024.
 - **El puente se cierra solo**: wakelock de Termux (paso 6) y sacá a Termux de la optimización de batería.
 - **Límite de Groq (429)**: el puente espera y reintenta solo. Si pasa mucho, poné `"vida_propia": false` en `config.json`.
 
