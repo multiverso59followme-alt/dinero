@@ -36,3 +36,15 @@ Los `pack.ini` están en `src/`; puedes editar los números y volver a comprimir
 
 Consejos para HyperOS: activa *Modo rendimiento* en Game Turbo, quita el límite de fps de la pantalla
 (Ajustes → Pantalla → Frecuencia de actualización → 120 Hz) y juega sin el cargador si el teléfono se calienta.
+
+## Si usas la versión vieja 0.1.2
+
+`MagicLoader-0.1.2_1.apk` **sí está completa**: trae el motor (`lib/arm64-v8a/libmagicloader_host.so`) y no pide partes extra,
+así que se instala directo en el Redmi Note 14 (tócala y acepta "instalar apps desconocidas").
+
+- Usa los perfiles de la carpeta **`v0.1.2/`**. Son los mismos, pero sin la sección `[lod]`, que la 0.1.2 no conoce
+  y por la que podría rechazar el perfil ("unknown section").
+- La 0.1.2 trae menos shaders: MagicVanilla y MagicRT. VanillaRT, Depth of field, Glowing ores y Full bright son de versiones nuevas.
+- Está firmada con **otra clave** que la 0.1.8. Para pasar después a la versión completa nueva tendrás que desinstalar la 0.1.2 primero.
+- Una versión vieja puede no funcionar con el Minecraft más reciente. Si al abrir el juego se cierra, es eso:
+  hace falta la 0.1.8 completa (o una versión anterior de Minecraft).
