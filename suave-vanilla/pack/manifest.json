@@ -1,0 +1,35 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Suave Vanilla",
+    "description": "Colores de mellow sin launcher: cielo, niebla, agua y vegetaci\u00f3n. Para Redmi Note 14.",
+    "uuid": "7c1f3d52-5a8e-4f0b-9a64-2d1e6b8f9c31",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      120
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b3e4a7c9-1d2f-4e85-8b6a-5f7c9d0e1a24",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "Suave"
+    ],
+    "license": "MIT (palette from mellow by TheCMK)"
+  }
+}
