@@ -3,9 +3,15 @@ name: Compilar Suave (Bedrock)
 on:
   push:
     paths:
-      - "suave-bedrock/**"
+      - "suave-bedrock/src/**"
+      - "suave-bedrock/tool/**"
+      - "suave-bedrock/include/**"
+      - "suave-bedrock/assets/**"
       - ".github/workflows/suave.yml"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   android:
@@ -33,3 +39,12 @@ jobs:
           name: Suave-android-mcpack
           path: suave-bedrock/build/*.mcpack
           if-no-files-found: error
+      - name: Guardar el .mcpack en el repositorio
+        run: |
+          mkdir -p release
+          cp build/*.mcpack release/Suave-android.mcpack
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/Suave-android.mcpack
+          git diff --cached --quiet || git commit -m "Suave: .mcpack compilado [skip ci]"
+          git push
