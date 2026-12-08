@@ -48,3 +48,34 @@ así que se instala directo en el Redmi Note 14 (tócala y acepta "instalar apps
 - Está firmada con **otra clave** que la 0.1.8. Para pasar después a la versión completa nueva tendrás que desinstalar la 0.1.2 primero.
 - Una versión vieja puede no funcionar con el Minecraft más reciente. Si al abrir el juego se cierra, es eso:
   hace falta la 0.1.8 completa (o una versión anterior de Minecraft).
+
+## Shaders nuevos para la 0.1.2: Bliss Mobile y Suave
+
+Bliss y Mellow son shaders de **Minecraft Java** (OptiFine/Iris). Así como vienen no funcionan en Bedrock ni en MagicLoader,
+porque usan otro motor. Por eso los **porté** al formato de shaders de MagicLoader 0.1.2. La base es el pipeline de
+MagicRT, que ya funciona en esa versión (sombras, oclusión ambiental, cielo, nubes, agua, niebla, rayos de luz). Encima
+puse el aspecto y los efectos de cada shader:
+
+| Shader | Basado en | Qué le porté | Opciones nuevas |
+|---|---|---|---|
+| **Bliss Mobile (Chocapic13' Shaders edit)** | Bliss v2.1.2 (X0nk / Chocapic13) | Bloom, niebla luminosa, visión nocturna azul (Purkinje), saturación y crosstalk, viñeta; rayos de luz fuertes, cielo saturado, sol cálido | 9 |
+| **Suave** | mellow v3.5 (TheCMK, MIT) | Curva Uchimura, vibrancia, saturación, contraste, noche azulada (Purkinje), **contornos de bloques**, bloom suave; sombras suaves y cielo pastel | 12 |
+
+Además conservan las ~44 opciones de MagicRT (nubes, agua, niebla, aurora, estrellas, lluvia, etc.), con valores por
+defecto ajustados al estilo de cada uno.
+
+**Cómo instalarlos:** en MagicLoader, **Packs → importar** y elige `shaders-zip/bliss_mobile.zip` o `shaders-zip/suave.zip`.
+Si dice "No pack.ini in it", usa los de `shaders-zip/raiz/`.
+
+**Ajustes recomendados:**
+- Bliss Mobile: en la pestaña **Image** de MagicLoader elige el tonemap **AgX**. Es la misma curva que usa Bliss.
+- Suave: deja el tonemap como esté. El shader ya trae la curva suave de mellow (se ajusta con "Curva suave").
+- Son shaders pesados. Combínalos con el perfil `v0.1.2/rn14_fluido.zip` (Note 14 4G / 5G) o `rn14_equilibrado.zip` (Pro / Pro+).
+  Si va lento: apaga "Custom clouds", baja "Volumetric light" y "Bloom".
+
+**Qué no pude comprobar:** no tengo un teléfono con MagicLoader para probarlos. Revisé que todos los pasos compilen como
+GLSL ES 3.00 contra una réplica del preámbulo del motor (`shaders/herramientas/`) y que ninguno pase de 16 texturas
+(el límite de las GPU de celular). Esa misma réplica compila MagicRT original sin errores. Si un shader no carga o
+se ve raro, mándame una captura.
+
+Los códigos fuente están en `shaders/bliss_mobile` y `shaders/suave`, con las licencias de Bliss y mellow dentro.
