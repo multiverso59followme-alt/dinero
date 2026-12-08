@@ -1,0 +1,7 @@
+pack.name=AvA Stickman IA
+pack.description=Stickmans de Alan Becker con IA
+entity.ava:stickman.name=Stickman AvA
+item.spawn_egg.entity.ava:stickman.name=Generar Stickman AvA
+item.ava:tableta=Tableta IA AvA
+item.ava:tableta.name=Tableta IA AvA
+action.hint.exit.ava:stickman=Bajar

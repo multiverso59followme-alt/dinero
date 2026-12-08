@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "AvA Stickman IA (BP)",
+    "description": "Complemento del addon de Alan Becker Stick Figures: stickmans reales de AvA con IA (Groq), chat, carteles, construcciones y más.",
+    "uuid": "3af61f29-8854-4781-a682-9a325924913c",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      50
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "e84cbcf2-7f2e-4c02-82d3-8f948d833535",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "8ed18467-c24d-4b94-ab07-489ea1b64965",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "4390cc24-7f77-41f4-9e89-cd476a9892d8",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "1.16.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "1.3.0"
+    }
+  ]
+}

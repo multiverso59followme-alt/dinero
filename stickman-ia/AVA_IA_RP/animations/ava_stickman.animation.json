@@ -1,0 +1,166 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.ava_ia.mirar": {
+      "loop": true,
+      "bones": {
+        "pala": {
+          "rotation": [
+            "math.clamp(query.target_x_rotation, -40, 40)",
+            "math.clamp(query.target_y_rotation, -60, 60)",
+            0
+          ]
+        }
+      }
+    },
+    "animation.ava_ia.golpe": {
+      "loop": true,
+      "bones": {
+        "tanan": {
+          "rotation": [
+            "-110 * math.sin(variable.attack_time * 180)",
+            0,
+            0
+          ]
+        },
+        "badan": {
+          "rotation": [
+            0,
+            "25 * math.sin(variable.attack_time * 180)",
+            0
+          ]
+        }
+      }
+    },
+    "animation.ava_ia.bailar": {
+      "loop": true,
+      "bones": {
+        "badan": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(query.life_time * 400) * 12"
+          ]
+        },
+        "pala": {
+          "rotation": [
+            "math.sin(query.life_time * 800) * 15",
+            0,
+            0
+          ]
+        },
+        "tanan": {
+          "rotation": [
+            "-150 + math.sin(query.life_time * 800) * 25",
+            0,
+            0
+          ]
+        },
+        "tari": {
+          "rotation": [
+            "-150 - math.sin(query.life_time * 800) * 25",
+            0,
+            0
+          ]
+        },
+        "kaki": {
+          "rotation": [
+            "math.max(0, math.sin(query.life_time * 400)) * -40",
+            0,
+            0
+          ]
+        },
+        "kanan": {
+          "rotation": [
+            "math.max(0, -math.sin(query.life_time * 400)) * -40",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.ava_ia.saludar": {
+      "loop": true,
+      "bones": {
+        "tanan": {
+          "rotation": [
+            "-165",
+            0,
+            "math.sin(query.life_time * 720) * 25"
+          ]
+        }
+      }
+    },
+    "animation.ava_ia.hablar": {
+      "loop": true,
+      "bones": {
+        "pala": {
+          "rotation": [
+            "math.sin(query.life_time * 900) * 6",
+            0,
+            0
+          ]
+        },
+        "tanan": {
+          "rotation": [
+            "-35 + math.sin(query.life_time * 300) * 20",
+            0,
+            0
+          ]
+        },
+        "tari": {
+          "rotation": [
+            "-20 + math.cos(query.life_time * 260) * 15",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.ava_ia.poder": {
+      "loop": true,
+      "bones": {
+        "tanan": {
+          "rotation": [
+            "-95",
+            0,
+            0
+          ]
+        },
+        "tari": {
+          "rotation": [
+            "-95",
+            0,
+            0
+          ]
+        },
+        "akar": {
+          "position": [
+            0,
+            "math.sin(query.life_time * 360) * 1.5 + 1.5",
+            0
+          ]
+        }
+      }
+    },
+    "animation.ava_ia.construir": {
+      "loop": true,
+      "bones": {
+        "tanan": {
+          "rotation": [
+            "-60 - math.abs(math.sin(query.life_time * 700)) * 70",
+            0,
+            0
+          ]
+        },
+        "badan": {
+          "rotation": [
+            "math.abs(math.sin(query.life_time * 700)) * 10",
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

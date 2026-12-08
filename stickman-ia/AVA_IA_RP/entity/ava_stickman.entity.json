@@ -1,0 +1,83 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ava:stickman",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "red": "textures/variant/red",
+        "blue": "textures/variant/blue",
+        "green": "textures/variant/green",
+        "yellow": "textures/variant/yellow",
+        "tco": "textures/variant/tco",
+        "tdl": "textures/variant/tdl",
+        "tsc": "textures/variant/tsc",
+        "victim": "textures/variant/victim",
+        "king_orange": "textures/variant/king_orange",
+        "purple": "textures/variant/purple",
+        "pink": "textures/variant/pink",
+        "deep_blue": "textures/variant/deep_blue",
+        "cdg": "textures/variant/cdg"
+      },
+      "geometry": {
+        "stick": "geometry.stick",
+        "tsc": "geometry.stick_tsc"
+      },
+      "animations": {
+        "control": "controller.animation.ava_ia.stick",
+        "walk": "animation.stick.walk",
+        "run": "animation.stick.run",
+        "idle": "animation.stick.idle",
+        "sit": "animation.stick.sit",
+        "fly": "animation.stick.fly",
+        "jump": "animation.stick.jump",
+        "climb": "animation.stick.climb",
+        "grande": "animation.stick.lshs_scale",
+        "mirar": "animation.ava_ia.mirar",
+        "golpe": "animation.ava_ia.golpe",
+        "bailar": "animation.ava_ia.bailar",
+        "saludar": "animation.ava_ia.saludar",
+        "hablar": "animation.ava_ia.hablar",
+        "poder": "animation.ava_ia.poder",
+        "construir": "animation.ava_ia.construir"
+      },
+      "scripts": {
+        "animate": [
+          "control",
+          "mirar",
+          {
+            "grande": "query.variant == 8 || query.variant == 11"
+          },
+          {
+            "golpe": "variable.attack_time > 0.0"
+          },
+          {
+            "bailar": "query.property('ava:anim') == 1"
+          },
+          {
+            "saludar": "query.property('ava:anim') == 2"
+          },
+          {
+            "hablar": "query.property('ava:anim') == 4"
+          },
+          {
+            "poder": "query.property('ava:anim') == 5"
+          },
+          {
+            "construir": "query.property('ava:anim') == 6"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.ava_ia.stick"
+      ],
+      "spawn_egg": {
+        "base_color": "#ffffff",
+        "overlay_color": "#ff6600"
+      },
+      "enable_attachables": true
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.ava_ia.stick": {
+      "arrays": {
+        "textures": {
+          "Array.pieles": [
+            "Texture.red",
+            "Texture.blue",
+            "Texture.green",
+            "Texture.yellow",
+            "Texture.tco",
+            "Texture.tdl",
+            "Texture.tsc",
+            "Texture.victim",
+            "Texture.king_orange",
+            "Texture.purple",
+            "Texture.pink",
+            "Texture.deep_blue",
+            "Texture.cdg"
+          ]
+        },
+        "geometries": {
+          "Array.geos": [
+            "Geometry.stick",
+            "Geometry.stick",
+            "Geometry.stick",
+            "Geometry.stick",
+            "Geometry.tsc",
+            "Geometry.tsc",
+            "Geometry.tsc",
+            "Geometry.tsc",
+            "Geometry.stick",
+            "Geometry.stick",
+            "Geometry.stick",
+            "Geometry.stick",
+            "Geometry.stick"
+          ]
+        }
+      },
+      "geometry": "Array.geos[query.variant]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.pieles[query.variant]"
+      ]
+    }
+  }
+}

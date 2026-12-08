@@ -1,0 +1,10 @@
+{
+  "puerto": 3000,
+  "modelo": "auto",
+  "responder": "auto",
+  "vida_propia": true,
+  "vida_segundos": 75,
+  "permitir_comandos": true,
+  "temperatura": 0.85,
+  "max_historial": 14
+}

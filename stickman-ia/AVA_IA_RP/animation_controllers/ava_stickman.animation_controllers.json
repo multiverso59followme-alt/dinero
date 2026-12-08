@@ -1,0 +1,109 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.ava_ia.stick": {
+      "initial_state": "quieto",
+      "states": {
+        "quieto": {
+          "animations": [
+            "idle"
+          ],
+          "transitions": [
+            {
+              "sentado": "query.property('ava:anim') == 3"
+            },
+            {
+              "volando": "!query.is_on_ground && !query.is_in_water && query.vertical_speed < -0.6"
+            },
+            {
+              "saltando": "!query.is_on_ground && query.vertical_speed > 0.05"
+            },
+            {
+              "corriendo": "query.modified_move_speed > 0.9 && query.is_on_ground"
+            },
+            {
+              "caminando": "query.modified_move_speed > 0.1 && query.is_on_ground"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "caminando": {
+          "animations": [
+            "walk"
+          ],
+          "transitions": [
+            {
+              "sentado": "query.property('ava:anim') == 3"
+            },
+            {
+              "saltando": "!query.is_on_ground && query.vertical_speed > 0.05"
+            },
+            {
+              "corriendo": "query.modified_move_speed > 0.9 && query.is_on_ground"
+            },
+            {
+              "quieto": "query.modified_move_speed < 0.05"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "corriendo": {
+          "animations": [
+            "run"
+          ],
+          "transitions": [
+            {
+              "sentado": "query.property('ava:anim') == 3"
+            },
+            {
+              "saltando": "!query.is_on_ground && query.vertical_speed > 0.05"
+            },
+            {
+              "caminando": "query.modified_move_speed < 0.75 && query.modified_move_speed >= 0.1"
+            },
+            {
+              "quieto": "query.modified_move_speed < 0.1"
+            }
+          ],
+          "blend_transition": 0.12
+        },
+        "saltando": {
+          "animations": [
+            "jump"
+          ],
+          "transitions": [
+            {
+              "volando": "!query.is_on_ground && query.vertical_speed < -0.6"
+            },
+            {
+              "quieto": "query.is_on_ground"
+            }
+          ],
+          "blend_transition": 0.08
+        },
+        "volando": {
+          "animations": [
+            "fly"
+          ],
+          "transitions": [
+            {
+              "quieto": "query.is_on_ground || query.is_in_water"
+            }
+          ],
+          "blend_transition": 0.2
+        },
+        "sentado": {
+          "animations": [
+            "sit"
+          ],
+          "transitions": [
+            {
+              "quieto": "query.property('ava:anim') != 3"
+            }
+          ],
+          "blend_transition": 0.2
+        }
+      }
+    }
+  }
+}
