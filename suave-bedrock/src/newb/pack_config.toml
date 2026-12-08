@@ -1,0 +1,88 @@
+name = "Suave"
+version = [1, 0, 0]
+min_supported_mc_version = [1, 26, 60]
+description = '''
+§c%w
+§7Suave: colores suaves y pastel de mellow sobre Newb X.
+§7Optimizado para Redmi Note 14 (Mali-G57).
+%v
+''' # %w = patch warning, %v = version
+authors = ["Suave (fork)", "devendrn"]
+url = "https://newb-shader.devendrn.com/"
+uuid = "d84a3819-388e-4eff-84f4-eec3010a6b9f" # Use https://www.uuidgenerator.net/version4
+materials = ["Actor", "ActorGlint", "ActorMultiTexture", "Clouds", "EndSky", "ItemInHandColor", "ItemInHandColorGlint", "ItemInHandTextured", "RenderChunk","Sky", "Stars", "SunMoon", "Weather"]
+
+[info]
+copyright = '''
+Suave - fork of "Newb X Legacy" by devendrn (https://github.com/devendrn/newb-x-mcbe, MIT License),
+compiled from modified source. Colour grade and palette ported from "mellow" by TheCMK
+(https://codeberg.org/TheCMK/mellow-shader, MIT License). Not affiliated with mellow or Newb Shader.
+''' # %a = authors
+credits = '''
+devendrn and Newb Shader contributors (Newb X), TheCMK (mellow)
+'''
+
+# subpacks are arranged in left to right order
+# right-most subpack is enabled by default
+[[subpack]]
+define = "REALISTIC_CLOUDS"
+materials = ["Clouds", "RenderChunk"]
+description = '''
+Realistic clouds
+'''
+
+[[subpack]]
+define = "ROUNDED_CLOUDS"
+materials = ["Clouds"]
+description = '''
+Rounded Clouds
+'''
+
+[[subpack]]
+define = "BOX_CLOUDS"
+materials = ["Clouds", "RenderChunk"]
+description = '''
+Box Clouds
+'''
+
+[[subpack]]
+define = "CHUNK_ANIM"
+materials = ["RenderChunk"]
+description = '''
+Chunk loading animation
+'''
+
+[[subpack]]
+define = "NO_WAVE_NO_FOG"
+materials = ["RenderChunk"]
+description = '''
+No fog and wave effects
+'''
+
+[[subpack]]
+define = "NO_FOG"
+materials = ["RenderChunk"]
+description = '''
+No fog effect
+'''
+
+[[subpack]]
+define = "NO_WAVE"
+materials = ["RenderChunk"]
+description = '''
+No wave effects
+'''
+
+[[subpack]]
+define = "LITE"
+materials = ["Sky", "RenderChunk", "Actor", "ActorGlint", "EndSky", "Clouds", "SunMoon", "Weather", "ItemInHandTextured", "ItemInHandColor", "ItemInHandColorGlint", "Stars"]
+description = '''
+Lite: mas FPS (sin aurora, ondas ni rayos)
+'''
+
+[[subpack]]
+define = "DEFAULT"
+materials = []
+description = '''
+Suave (recomendado)
+'''
